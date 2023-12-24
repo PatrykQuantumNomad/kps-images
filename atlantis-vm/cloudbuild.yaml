@@ -1,6 +1,6 @@
 steps:
   - id: install_qemu
-    name: 'tonistiigi/binfmt:buildkit-v8.0.4'
+    name: 'tonistiigi/binfmt:qemu-v8.0.4'
     args:
     - '--install'
     - 'all'
