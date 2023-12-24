@@ -1,0 +1,72 @@
+# Dockerfile for Atlantis with Enhanced Security and Performance
+#
+# Copyright 2023 Translucent Computing Inc.
+
+# Atlantis version
+ARG ATLANTIS_VERSION=v0.27.0-debian
+
+# Use the build argument to specify the version of the Atlantis image
+FROM ghcr.io/runatlantis/atlantis:${ATLANTIS_VERSION}
+
+ARG TARGETARCH
+
+# Cloud Tools version
+ARG CLOUD_SDK_VERSION=458.0.1
+ARG KUBECTL_VERSION=1.26.12
+ARG KUSTOMIZE_VERSION=5.3.0
+ARG HELM_VERSION=3.13.3
+
+# Terrafrom Tools version
+ARG TERRAGRUNT_VERSION=0.54.10
+ARG TERRASCAN_VERSION=1.18.11
+ARG INFRACOST_VERSION=0.10.31
+
+USER root
+
+# Install required packages
+RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \    
+    lsb-release=12.0-1 \
+    jq=1.6-2.1 \
+    python3-dev \
+    python3 \
+    wget && \    
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Add all build files
+COPY ./build /build
+
+# Add cloud sdk first, gsutil required by some installers
+ENV PATH /usr/local/google-cloud-sdk/bin:$PATH
+RUN /build/install_cloud_sdk.sh ${CLOUD_SDK_VERSION}
+
+# Install other tools
+RUN /build/install_kubectl.sh ${KUBECTL_VERSION} ${TARGETARCH} && \
+    /build/install_kustomize.sh ${KUSTOMIZE_VERSION} ${TARGETARCH} && \
+    /build/install_helm.sh ${HELM_VERSION} && \
+    /build/install_terragrunt.sh ${TERRAGRUNT_VERSION} ${TARGETARCH} && \
+    /build/install_tfsec.sh && \
+    /build/install_terrascan.sh ${TERRASCAN_VERSION} && \
+    /build/install_infracost.sh ${INFRACOST_VERSION} ${TARGETARCH}
+
+# Switch user
+USER atlantis
+
+RUN gcloud --version && \
+    kubectl version --client && \
+    helm version && \
+    kustomize version && \
+    CHECKPOINT_DISABLE=true terraform version && \
+    terragrunt -version && \
+    terrascan version && \
+    tfsec --version && \
+    infracost --version
+
+# Additional scripts
+COPY ./scripts/gcloud_setup.sh /usr/local/bin/gcloud_setup.sh
+
+# Copy the custom entrypoint script
+COPY ./scripts/custom-entrypoint.sh /usr/local/bin/custom-entrypoint.sh
+
+# Set the custom entrypoint script
+ENTRYPOINT ["custom-entrypoint.sh"]

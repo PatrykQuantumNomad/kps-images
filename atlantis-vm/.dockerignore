@@ -1,0 +1,21 @@
+# Ignore version control directories
+.git/
+.gitignore
+
+# Ignore temporary files
+*.tmp
+*.temp
+
+# Ignore local configuration files
+*.local
+
+# Ignore log files
+*.log
+
+# Ignore the Makefile and cloudbuild.yaml as they are not needed in the Docker context
+Makefile
+cloudbuild.yaml
+
+# Exclude README and other documentation files
+README.md
+*.md
