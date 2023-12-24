@@ -25,9 +25,5 @@ steps:
     args: ['buildx', 'build', '--platform', 'linux/arm64,linux/amd64', '-t', '${_IMAGE}:${SHORT_SHA}', '-t', '${_IMAGE}:latest', '.', '--push']
     dir: "atlantis-vm/"
     waitFor: ['multi_arch_step3']
-images:
-  - '${_IMAGE}:${SHORT_SHA}'
-  - '${_IMAGE}:latest'
-
 options:
   logging: CLOUD_LOGGING_ONLY
