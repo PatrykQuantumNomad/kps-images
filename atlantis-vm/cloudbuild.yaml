@@ -23,6 +23,7 @@ steps:
   - id: multi_arch_atlantis_build
     name: 'gcr.io/cloud-builders/docker'    
     args: ['buildx', 'build', '--platform', 'linux/arm64,linux/amd64', '-t', '${_IMAGE}:${SHORT_SHA}', '-t', '${_IMAGE}:latest', '.', '--push']
+    dir: "atlantis-vm/"
     waitFor: ['multi_arch_step3']
   - id: scan
     name: gcr.io/cloud-builders/gcloud
