@@ -1,5 +1,6 @@
 steps:
-  - name: 'tonistiigi/binfmt:qemu-v8.0.4'
+  - id: install_qemu
+    name: 'tonistiigi/binfmt:buildkit-v8.0.4'
     args:
     - '--install'
     - 'all'
@@ -14,6 +15,7 @@ steps:
     - 'docker-container'
     - '--driver-opt'
     - 'network=host'
+    waitFor: ['install_qemu']
   - id: multi_arch_step2
     name: 'gcr.io/cloud-builders/docker'    
     args:
@@ -29,10 +31,52 @@ steps:
     - 'atlantis-builder'
     - '--bootstrap'
     waitFor: ['multi_arch_step2']
-  - id: multi_arch_atlantis_build
+  - id: atlantis_build_amd
     name: 'gcr.io/cloud-builders/docker'    
-    args: ['buildx', 'build', '--platform', 'linux/arm64,linux/amd64', '-t', '${_IMAGE}:${SHORT_SHA}', '-t', '${_IMAGE}:latest', '.', '--push']
+    args: ['buildx', 'build', '--platform', 'linux/amd64', '-t', '${_IMAGE}:linux-amd64-${SHORT_SHA}', '.', '--load']
     dir: "atlantis-vm/"
     waitFor: ['multi_arch_step3']
+  - id: atlantis_build_arm
+    name: 'gcr.io/cloud-builders/docker'    
+    args: ['buildx', 'build', '--platform', 'linux/arm64', '-t', '${_IMAGE}:linux-arm64-${SHORT_SHA}', '.', '--load']
+    dir: "atlantis-vm/"
+    waitFor: ['multi_arch_step3']
+  - id: scan_amd
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: /bin/bash
+    args:
+    - -c
+    - |
+      gcloud artifacts docker images scan '${_IMAGE}:linux-amd64-${SHORT_SHA}'  \
+      --format='value(response.scan)' > /workspace/scan_amd_id.txt
+  - id: scan_arm
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: /bin/bash
+    args:
+    - -c
+    - |
+      gcloud artifacts docker images scan '${_IMAGE}:linux-arm64-${SHORT_SHA}'  \
+      --format='value(response.scan)' > /workspace/scan_arm_id.txt
+  - id: severity_check_amd
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: /bin/bash
+    args:
+    - -c
+    - | # Check the vulnerabilities and exit if it meets severity level
+      gcloud artifacts docker images list-vulnerabilities \
+        $(cat /workspace/scan_amd_id.txt) --format='value(vulnerability.effectiveSeverity)'
+  - id: severity_check_arm
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: /bin/bash
+    args:
+    - -c
+    - | # Check the vulnerabilities and exit if it meets severity level
+      gcloud artifacts docker images list-vulnerabilities \
+        $(cat /workspace/scan_arm_id.txt) --format='value(vulnerability.effectiveSeverity)'
+images:
+  - '${_IMAGE}:linux-arm64-${SHORT_SHA}'
+  - '${_IMAGE}:linux-amd64-${SHORT_SHA}'
 options:
   logging: CLOUD_LOGGING_ONLY
+  env:
+    - DOCKER_CLI_EXPERIMENTAL=enabled
