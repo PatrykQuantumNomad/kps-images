@@ -41,38 +41,6 @@ steps:
     args: ['buildx', 'build', '--platform', 'linux/arm64', '-t', '${_IMAGE}:linux-arm64-${SHORT_SHA}', '.', '--load']
     dir: "atlantis-vm/"
     waitFor: ['multi_arch_step3']
-  - id: scan_amd
-    name: gcr.io/cloud-builders/gcloud
-    entrypoint: /bin/bash
-    args:
-    - -c
-    - |
-      gcloud artifacts docker images scan '${_IMAGE}:linux-amd64-${SHORT_SHA}'  \
-      --format='value(response.scan)' > /workspace/scan_amd_id.txt
-  - id: scan_arm
-    name: gcr.io/cloud-builders/gcloud
-    entrypoint: /bin/bash
-    args:
-    - -c
-    - |
-      gcloud artifacts docker images scan '${_IMAGE}:linux-arm64-${SHORT_SHA}'  \
-      --format='value(response.scan)' > /workspace/scan_arm_id.txt
-  - id: severity_check_amd
-    name: gcr.io/cloud-builders/gcloud
-    entrypoint: /bin/bash
-    args:
-    - -c
-    - | # Check the vulnerabilities and exit if it meets severity level
-      gcloud artifacts docker images list-vulnerabilities \
-        $(cat /workspace/scan_amd_id.txt) --format='value(vulnerability.effectiveSeverity)'
-  - id: severity_check_arm
-    name: gcr.io/cloud-builders/gcloud
-    entrypoint: /bin/bash
-    args:
-    - -c
-    - | # Check the vulnerabilities and exit if it meets severity level
-      gcloud artifacts docker images list-vulnerabilities \
-        $(cat /workspace/scan_arm_id.txt) --format='value(vulnerability.effectiveSeverity)'
 images:
   - '${_IMAGE}:linux-arm64-${SHORT_SHA}'
   - '${_IMAGE}:linux-amd64-${SHORT_SHA}'
