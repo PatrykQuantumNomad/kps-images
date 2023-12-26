@@ -31,19 +31,11 @@ steps:
     - 'atlantis-builder'
     - '--bootstrap'
     waitFor: ['multi_arch_step2']
-  - id: atlantis_build_amd
+  - id: atlantis_build_multi_arch
     name: 'gcr.io/cloud-builders/docker'    
-    args: ['buildx', 'build', '--platform', 'linux/amd64', '-t', '${_IMAGE}:linux-amd64-${SHORT_SHA}', '.', '--load']
+    args: ['buildx', 'build', '--platform', 'linux/amd64,linux/arm64', '-t', '${_IMAGE}:${SHORT_SHA}', '-t', '${_IMAGE}:v1', '.', '--push']
     dir: "atlantis-vm/"
     waitFor: ['multi_arch_step3']
-  - id: atlantis_build_arm
-    name: 'gcr.io/cloud-builders/docker'    
-    args: ['buildx', 'build', '--platform', 'linux/arm64', '-t', '${_IMAGE}:linux-arm64-${SHORT_SHA}', '.', '--load']
-    dir: "atlantis-vm/"
-    waitFor: ['multi_arch_step3']
-images:
-  - '${_IMAGE}:linux-arm64-${SHORT_SHA}'
-  - '${_IMAGE}:linux-amd64-${SHORT_SHA}'
 options:
   logging: CLOUD_LOGGING_ONLY
   env:

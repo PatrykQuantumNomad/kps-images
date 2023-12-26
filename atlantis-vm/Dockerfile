@@ -49,6 +49,16 @@ RUN /build/install_kubectl.sh ${KUBECTL_VERSION} ${TARGETARCH} && \
     /build/install_terrascan.sh ${TERRASCAN_VERSION} && \
     /build/install_infracost.sh ${INFRACOST_VERSION} ${TARGETARCH}
 
+# Read UID and GID from environment variables
+# Provide default values if they are not set
+ARG ATLANTIS_UID=10000
+ENV ATLANTIS_UID=${ATLANTIS_UID}
+ARG ATLANTIS_GID=10000
+ENV ATLANTIS_GID=${ATLANTIS_GID}
+
+# Update UID and GID of atlantis user
+RUN usermod -u $ATLANTIS_UID atlantis && groupmod -g $ATLANTIS_GID atlantis
+
 # Switch user
 USER atlantis
 

@@ -29,14 +29,5 @@ fetch_and_export_secret "tc-tekstack-kps-atlantis-web-username-sm" "1" "ATLANTIS
 fetch_and_export_secret "tc-tekstack-kps-atlantis-web-password-sm" "1" "ATLANTIS_WEB_PASSWORD"
 fetch_and_export_secret "tc-tekstack-kps-kubert-slack-token-sm" "1" "ATLANTIS_SLACK_TOKEN"
 
-# Read UID and GID from environment variables
-# Provide default values if they are not set
-UID=${ATLANTIS_UID:-1000}
-GID=${ATLANTIS_GID:-1000}
-
-# Update UID and GID of atlantis user
-usermod -u $UID atlantis
-groupmod -g $GID atlantis
-
 # Execute the original entrypoint script with the desired command
 exec docker-entrypoint.sh server
