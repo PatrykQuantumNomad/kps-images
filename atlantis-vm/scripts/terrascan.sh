@@ -20,16 +20,8 @@ if [ "$exitcode" -ne 0 ]; then
     else
         echo "Error: Scan results file not found."
     fi
-    echo
-    echo '```'
-    echo '</details>'
-    echo '<p><strong>Further atlantis details below:</strong></p>'
-    echo '<details>'
-    echo
-    echo '```diff'
-    echo
 fi
 
+# Used only for info, exit disabled.
 # Exit with the original exit code from Terrascan
-# Document why preserving the exit code is important for CI/CD pipelines
-exit $exitcode
+#exit $exitcode

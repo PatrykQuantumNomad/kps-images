@@ -13,6 +13,8 @@
 #   5. Clears the content of the environment file at the beginning, ensuring it's ready for new entries.
 #   6. Fetches various secrets, exports them as environment variables, and conditionally writes some of them to the environment file.
 #   7. Finally, the script executes the Atlantis server by calling 'docker-entrypoint.sh' with the 'server' argument.
+#
+# Copyright 2023 Translucent Computing Inc.
 
 set -e
 
