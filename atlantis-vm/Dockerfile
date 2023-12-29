@@ -17,7 +17,9 @@ ARG KUSTOMIZE_VERSION=5.3.0
 ARG HELM_VERSION=3.13.3
 
 # Terrafrom Tools version
-ARG TERRAGRUNT_VERSION=0.54.10
+ARG TERRAFORM_VERSION=1.6.6
+ENV DEFAULT_TERRASCAN_VERSION=${TERRAFORM_VERSION}
+ARG TERRAGRUNT_VERSION=0.54.12
 ARG TERRASCAN_VERSION=1.18.11
 ARG INFRACOST_VERSION=0.10.31
 
@@ -45,6 +47,7 @@ RUN /build/install_cloud_sdk.sh ${CLOUD_SDK_VERSION}
 RUN /build/install_kubectl.sh ${KUBECTL_VERSION} ${TARGETARCH} && \
     /build/install_kustomize.sh ${KUSTOMIZE_VERSION} ${TARGETARCH} && \
     /build/install_helm.sh ${HELM_VERSION} && \
+    /build/install_terraform.sh ${TERRAFORM_VERSION} ${TARGETARCH} && \
     /build/install_terragrunt.sh ${TERRAGRUNT_VERSION} ${TARGETARCH} && \
     /build/install_tfsec.sh && \
     /build/install_terrascan.sh ${TERRASCAN_VERSION} && \
@@ -74,10 +77,14 @@ RUN gcloud --version && \
     infracost --version
 
 # Additional scripts
+COPY ./scripts/infracost.sh /usr/local/bin/infracost.sh
+COPY ./scripts/terrascan.sh /usr/local/bin/terrascan.sh
 COPY ./scripts/gcloud_setup.sh /usr/local/bin/gcloud_setup.sh
 
 # Copy the custom entrypoint script
 COPY ./scripts/custom-entrypoint.sh /usr/local/bin/custom-entrypoint.sh
+
+RUN terrascan init
 
 # Set the custom entrypoint script
 ENTRYPOINT ["custom-entrypoint.sh"]

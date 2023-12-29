@@ -1,5 +1,9 @@
 #!/bin/sh
 
+# Log into gcloud with service account
+#
+# Copyright 2023 Translucent Computing Inc.
+
 set -e
 
 # Given SERVICE_ACCOUNT_JSON with the JSON string of a service account key,
