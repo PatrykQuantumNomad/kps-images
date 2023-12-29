@@ -29,7 +29,8 @@ RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \
     jq=1.6-2.1 \
     python3-dev \
     python3 \
-    wget && \    
+    wget \
+    bc && \ 
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 

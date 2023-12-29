@@ -54,7 +54,7 @@ fetch_and_export_secret "tc-tekstack-kps-bitbucket-password-sm" "1" "ATLANTIS_BI
 fetch_and_export_secret "tc-tekstack-kps-atlantis-api-sm" "1" "ATLANTIS_API_SECRET" false
 fetch_and_export_secret "tc-tekstack-kps-atlantis-web-username-sm" "1" "ATLANTIS_WEB_USERNAME" false
 fetch_and_export_secret "tc-tekstack-kps-atlantis-web-password-sm" "1" "ATLANTIS_WEB_PASSWORD" false
-fetch_and_export_secret "tc-tekstack-kps-kubert-slack-token-sm" "1" "ATLANTIS_SLACK_TOKEN" false
+fetch_and_export_secret "tc-tekstack-kps-kubert-slack-token-sm" "1" "ATLANTIS_SLACK_TOKEN" true
 
 # Execute the original entrypoint script with the desired command
 exec docker-entrypoint.sh server
