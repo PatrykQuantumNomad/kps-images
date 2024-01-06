@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+
+# This script provides utility functions for interacting with HashiCorp Vault.
+# It includes functions to convert HCL to JSON, create policies, generate passwords,
+# enable 'userpass' authentication, and create new users in Vault.
+#
+# Dependencies: Requires 'jq' and 'curl' to parse JSON and interact with Vault API.
+# 
+# Copyright 2024 Translucent Computing Inc.
+
+# Bash safeties: exit on error, no unset variables, pipelines can't hide errors
+set -o errexit -o nounset -o pipefail
+
+# Get the directory of the current script
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+source "$DIR/helper.sh"
+
+# Check for the required commands jq and curl
+check_command jq curl
+
+# Function to convert HCL to JSON
+# Args:
+#   hcl_file: The HCL file to be converted
+convert_hcl_to_json() {
+    local hcl_file=$1
+
+    # Check if the HCL file exists
+    if [[ ! -f "$hcl_file" ]]; then
+        log "HCL file not found: $hcl_file"
+        return 1
+    fi
+
+    # Convert HCL file content to a single line JSON string
+    local single_line
+    single_line=$(< "${hcl_file}" tr '\n' ' ' | sed 's/"/\\"/g')
+
+    # Output the JSON string
+    echo "{\"policy\" : \"${single_line}\"}"
+}
+
+# Handles the response from curl commands
+# Args:
+#   status: The exit status of the curl command
+#   response: The output of the curl command
+handle_curl_response() {
+    local status=$1
+    local response=$2
+
+    # Check for error in the response or non-zero exit status
+    if [[ $status -ne 0 ]] || echo "$response" | grep -q "error"; then
+        log "Curl request failed with status $status: $response"
+        return 1
+    fi
+}
+
+# Validates the Vault configuration
+# Checks if VAULT_TOKEN and VAULT_ADDR are set
+validate_vault_config() {
+    if [[ -z "${vault_token}" ]] || [[ -z "${vault_addr}" ]]; then
+        log "Vault token or address is not set."
+        return 1
+    fi
+}
+
+# Creates a policy in a Vault server
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+#   policy_file: File containing the policy definition
+#   policy_name: Name to be assigned to the policy
+#   policy_type: Type of policy (e.g., 'admin', 'password')
+create_policy() {
+    local vault_token=$1
+    local vault_addr=$2
+    local policy_file=$3
+    local policy_name=$4
+    local policy_type=$5
+    local url_path=""
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Determine the URL path based on policy type
+    if [ "$policy_type" == "admin" ]; then
+        url_path="/v1/sys/policy/${policy_name}"
+    elif [ "$policy_type" == "password" ]; then
+        url_path="/v1/sys/policies/password/${policy_name}"
+    else
+        log "Invalid policy type: $policy_type"
+        return 1
+    fi
+
+    # Create the policy in Vault
+    local response
+    response=$(curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --request POST \
+        --data "$(convert_hcl_to_json "${policy_file}")" \
+        "${vault_addr}${url_path}")
+
+    handle_curl_response $? "$response" || return 1
+}
+
+# Generates a password using a specified policy in Vault
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+#   policy_name: Name of the password policy
+generate_password() {
+    local vault_token=$1
+    local vault_addr=$2
+    local policy_name=$3
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Generate password based on the policy
+    curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --request GET \
+        "${vault_addr}/v1/sys/policies/password/${policy_name}/generate" \
+        | jq -r ".data.password"
+}
+
+# Enables 'userpass' authentication method in Vault
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+enable_userpass_auth() {
+    local vault_token=$1
+    local vault_addr=$2
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Check if 'userpass' authentication is enabled
+    local enable_flag
+    enable_flag=$(curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --request GET \
+        "${vault_addr}/v1/sys/auth" | jq -r '.data["userpass/"] != null')
+
+    # Enable 'userpass' authentication if not already enabled
+    if [[ "$enable_flag" == "true" ]]; then
+        log "Userpass already enabled."
+    else
+        log "Enabling userpass authentication in Vault"
+        curl "${curl_opts[@]}" \
+            --header "X-Vault-Token: ${vault_token}" \
+            --request POST \
+            --data '{"type":"userpass"}' \
+            "${vault_addr}/v1/sys/auth/userpass"
+    fi
+}
+
+# Creates a new user in Vault using 'userpass' authentication method
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+#   user_name: Username for the new user
+#   user_password: Password for the new user
+#   policies: Policies to assign to the user's token
+create_vault_user() {
+    local vault_token=$1
+    local vault_addr=$2
+    local user_name=$3
+    local user_password=$4
+    local policies=$5
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Create a new user in Vault
+    curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --request POST \
+        --data "{\"password\":\"${user_password}\",\"token_policies\":\"${policies}\"}" \
+        "${vault_addr}/v1/auth/userpass/users/${user_name}"
+}

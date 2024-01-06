@@ -24,6 +24,10 @@ RUN apk update && apk upgrade \
 # Add a user for running Kubernetes jobs
 RUN adduser --disabled-password --uid 10000 kubejob
 
+# Copy support utils
+COPY utils/ /kubert/utils/
+RUN chown -R kubejob:kubejob /kubert
+
 # Switch to non-root user
 USER kubejob
 
