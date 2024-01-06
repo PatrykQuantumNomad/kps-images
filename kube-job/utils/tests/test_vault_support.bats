@@ -46,13 +46,15 @@ validate_vault_config() {
         echo "curl $*"
     }
 
-    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin"
+    curl_opts=("--location" "--fail" "-vvv")
+    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" $curl_opts
     [ "$status" -eq 0 ]    
 }
 
 @test "create_policy with invalid policy type" {
     source ../vault_support.sh
-    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type"
+    curl_opts=("--location" "--fail" "-vvv")
+    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" $curl_opts
     [ "$status" -ne 0 ]
     [[ "${lines[0]}" =~ \[INFO\]:\ Invalid\ policy\ type:\ invalid_type ]]
 }
@@ -65,7 +67,8 @@ validate_vault_config() {
         echo "{\"data\": {\"password\": \"mocked_password_for_policy_name\"}}"        
     }
 
-    run generate_password "vault_token" "vault_addr" "policy_name"
+    curl_opts=("--location" "--fail" "-vvv")
+    run generate_password "vault_token" "vault_addr" "policy_name" $curl_opts
     [ "$status" -eq 0 ]    
     [ "${lines[0]}" = "mocked_password_for_policy_name" ]
 }
@@ -78,7 +81,8 @@ validate_vault_config() {
         echo "{\"data\": {\"token/\": {}}}"
     }
 
-    run enable_userpass_auth "vault_token" "vault_addr"
+    curl_opts=("--location" "--fail" "-vvv")
+    run enable_userpass_auth "vault_token" "vault_addr" $curl_opts
     [ "$status" -eq 0 ]
     
     # Mocking curl for an already enabled userpass
@@ -86,7 +90,7 @@ validate_vault_config() {
         echo "{\"data\": {\"userpass/\": {}}}"
     }
 
-    run enable_userpass_auth "vault_token" "vault_addr"
+    run enable_userpass_auth "vault_token" "vault_addr" $curl_opts
     [ "$status" -eq 0 ]    
 }
 
@@ -98,7 +102,8 @@ validate_vault_config() {
         echo "{\"data\": {\"created\": true}}"
     }
 
-    run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name"
+    curl_opts=("--location" "--fail" "-vvv")
+    run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name" $curl_opts
     [ "$status" -eq 0 ]
 }
 
