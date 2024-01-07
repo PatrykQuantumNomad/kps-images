@@ -57,7 +57,7 @@ create_secret() {
     local secret_name=$3
     local access_token=$4
 
-    if secret_exists "$secret_name"; then
+    if secret_exists "$project_id" "$secret_name" "$access_token"; then
         log "Secret $secret_name already exists."
         return 0
     fi
