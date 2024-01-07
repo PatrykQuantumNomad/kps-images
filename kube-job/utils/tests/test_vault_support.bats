@@ -1,13 +1,17 @@
 #!/usr/bin/env bats
 
+setup() {
+    # Common setup if needed for all tests
+    source ../vault_support.sh
+}
+
+
 # Mocking validate_vault_config
 validate_vault_config() {
     return 0  # Assume validation always succeeds in these tests
 }
 
 @test "convert_hcl_to_json with existing file" {
-    source ../vault_support.sh
-
     # Create a temporary file
     local temp_hcl_file="$(mktemp)"
     echo -e "policy \"test\"\n{ capabilities = [\"read\"] }" > "$temp_hcl_file"
@@ -22,8 +26,6 @@ validate_vault_config() {
 }
 
 @test "convert_hcl_to_json with non-existing file" {
-    source ../vault_support.sh
-
     # Use a file path that does not exist
     local non_existing_file="/path/to/nonexistent.hcl"
 
@@ -35,8 +37,6 @@ validate_vault_config() {
 }
 
 @test "create_policy with valid data" {
-    source ../vault_support.sh
-
     # Mocking convert_hcl_to_json, curl
     convert_hcl_to_json() {
         echo "{\"policy\" : \"mocked_policy_data\"}"
@@ -52,7 +52,6 @@ validate_vault_config() {
 }
 
 @test "create_policy with invalid policy type" {
-    source ../vault_support.sh
     curl_opts=("--location" "--fail" "-vvv")
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" "${curl_opts[@]}"
     [ "$status" -ne 0 ]
@@ -60,8 +59,6 @@ validate_vault_config() {
 }
 
 @test "validate curl_opts in create_policy" {
-    source ../vault_support.sh
-
     # Create a temporary file to capture curl arguments
     local temp_file="$(mktemp)"
 
@@ -90,8 +87,6 @@ validate_vault_config() {
 }
 
 @test "generate_password success" {
-    source ../vault_support.sh
-
     # Mocking curl
     curl() {             
         echo "{\"data\": {\"password\": \"mocked_password_for_policy_name\"}}"        
@@ -104,8 +99,6 @@ validate_vault_config() {
 }
 
 @test "enable_userpass_auth" {
-    source ../vault_support.sh
-
     # Mocking curl
     curl() {
         echo "{\"data\": {\"token/\": {}}}"
@@ -125,8 +118,6 @@ validate_vault_config() {
 }
 
 @test "create_vault_user with valid data" {
-    source ../vault_support.sh
-
     # Mocking curl
     curl() {
         echo "{\"data\": {\"created\": true}}"
@@ -138,8 +129,6 @@ validate_vault_config() {
 }
 
 @test "create_vault_user with invalid data" {
-    source ../vault_support.sh
-
     # Mocking curl
     curl() {
         echo "{\"data\": {\"error\": \"invalid_data\"}}"
