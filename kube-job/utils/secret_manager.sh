@@ -65,7 +65,7 @@ create_secret() {
     # Set the region where to create the secret
     body_data='{"replication":{"userManaged":{"replicas":[{"location":"'"$region"'"}]}},"labels":{"project":"kps"}}'
 
-    response=$(curl \
+    response=$(curl --silent --fail \
         --header "Authorization: Bearer ${access_token}" \
         --header "Content-Type: application/json" \
         --header "Accept: application/json" \
@@ -88,9 +88,9 @@ store_secret() {
     local access_token=$4
 
     local payload=$(echo -n "${secret_value}" | base64)
-    local body_data="{\"payload\":{\"data\":\"$${payload}\"}}"
+    local body_data="{\"payload\":{\"data\":\"${payload}\"}}"
 
-    response=$(curl \
+    response=$(curl --silent --fail \
         --header "Authorization: Bearer ${access_token}" \
         --header "Content-Type: application/json" \
         --header "Accept: application/json" \
