@@ -47,16 +47,46 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" $curl_opts
+    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" "${curl_opts[@]}"
     [ "$status" -eq 0 ]    
 }
 
 @test "create_policy with invalid policy type" {
     source ../vault_support.sh
     curl_opts=("--location" "--fail" "-vvv")
-    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" $curl_opts
+    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" "${curl_opts[@]}"
     [ "$status" -ne 0 ]
     [[ "${lines[0]}" =~ \[INFO\]:\ Invalid\ policy\ type:\ invalid_type ]]
+}
+
+@test "validate curl_opts in create_policy" {
+    source ../vault_support.sh
+
+    # Create a temporary file to capture curl arguments
+    local temp_file="$(mktemp)"
+
+    convert_hcl_to_json() {
+        echo "{\"policy\" : \"mocked_policy_data\"}"
+    }
+
+    # Mock curl to write its arguments to the temporary file
+    curl() {
+        printf "%s " "$@" >> "$temp_file"
+    }
+
+    curl_opts=("--location" "--fail" "-vvv")
+    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]
+
+    # Read the contents of the temporary file into a variable
+    local captured_curl_args
+    captured_curl_args=$(<"$temp_file")
+
+    # Clean up the temporary file
+    rm -f "$temp_file"
+
+    # Assert that curl_opts are part of the captured arguments
+    [[ "$captured_curl_args" == *"--location --fail -vvv"* ]]
 }
 
 @test "generate_password success" {
@@ -68,7 +98,7 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run generate_password "vault_token" "vault_addr" "policy_name" $curl_opts
+    run generate_password "vault_token" "vault_addr" "policy_name" "${curl_opts[@]}"
     [ "$status" -eq 0 ]    
     [ "${lines[0]}" = "mocked_password_for_policy_name" ]
 }
@@ -82,7 +112,7 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run enable_userpass_auth "vault_token" "vault_addr" $curl_opts
+    run enable_userpass_auth "vault_token" "vault_addr" "${curl_opts[@]}"
     [ "$status" -eq 0 ]
     
     # Mocking curl for an already enabled userpass
@@ -90,7 +120,7 @@ validate_vault_config() {
         echo "{\"data\": {\"userpass/\": {}}}"
     }
 
-    run enable_userpass_auth "vault_token" "vault_addr" $curl_opts
+    run enable_userpass_auth "vault_token" "vault_addr" "${curl_opts[@]}"
     [ "$status" -eq 0 ]    
 }
 
@@ -103,7 +133,7 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name" $curl_opts
+    run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name" "${curl_opts[@]}"
     [ "$status" -eq 0 ]
 }
 

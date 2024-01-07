@@ -75,7 +75,8 @@ create_policy() {
     local policy_file=$3
     local policy_name=$4
     local policy_type=$5
-    local curl_opts=$6
+    shift 5
+    local curl_opts=("$@")    
     local url_path=""
 
     # Validate Vault configuration
@@ -111,7 +112,8 @@ generate_password() {
     local vault_token=$1
     local vault_addr=$2
     local policy_name=$3
-    local curl_opts=$4
+    shift 3
+    local curl_opts=("$@")  
 
     # Validate Vault configuration
     validate_vault_config || return 1
@@ -131,7 +133,8 @@ generate_password() {
 enable_userpass_auth() {
     local vault_token=$1
     local vault_addr=$2
-    local curl_opts=$3
+    shift 2
+    local curl_opts=("$@")  
 
     # Validate Vault configuration
     validate_vault_config || return 1
@@ -169,7 +172,8 @@ create_vault_user() {
     local user_name=$3
     local user_password=$4
     local policies=$5
-    local curl_opts=$6
+    shift 5
+    local curl_opts=("$@")  
 
     # Validate Vault configuration
     validate_vault_config || return 1
