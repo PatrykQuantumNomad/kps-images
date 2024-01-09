@@ -29,13 +29,11 @@ USER root
 RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \    
     lsb-release=12.0-1 \
     jq=1.6-2.1 \
-    python3-dev \
     python3 \
     python3-pip \
     nano=7.2-1 \
     wget \
-    bc && \
-    pip3 install kubernetes && \ 
+    bc && \    
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -72,6 +70,9 @@ USER atlantis
 # Set env var for atlantis user
 ENV PATH /usr/local/google-cloud-sdk/bin:$PATH
 ENV TERM xterm
+
+# Install kube python lib
+RUN python3 -m pip3 install kubernetes
 
 RUN gcloud --version && \
     kubectl version --client && \
