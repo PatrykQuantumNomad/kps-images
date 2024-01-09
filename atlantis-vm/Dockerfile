@@ -71,9 +71,6 @@ USER atlantis
 ENV PATH /usr/local/google-cloud-sdk/bin:$PATH
 ENV TERM xterm
 
-# Install kube python lib
-RUN python3 -m pip install kubernetes
-
 RUN gcloud --version && \
     kubectl version --client && \
     helm version && \
