@@ -31,8 +31,11 @@ RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \
     jq=1.6-2.1 \
     python3-dev \
     python3 \
+    python3-pip \
+    nano=7.2-1 \
     wget \
-    bc && \ 
+    bc && \
+    pip3 install kubernetes && \ 
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -65,6 +68,10 @@ RUN usermod -u $ATLANTIS_UID atlantis && groupmod -g $ATLANTIS_GID atlantis
 
 # Switch user
 USER atlantis
+
+# Set env var for atlantis user
+ENV PATH /usr/local/google-cloud-sdk/bin:$PATH
+ENV TERM xterm
 
 RUN gcloud --version && \
     kubectl version --client && \
