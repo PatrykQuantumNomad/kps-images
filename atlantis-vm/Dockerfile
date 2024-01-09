@@ -29,8 +29,8 @@ USER root
 RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \    
     lsb-release=12.0-1 \
     jq=1.6-2.1 \
-    python3-full=3.11.2-1 \
-    python3-pip=23.0.1+dfsg-1 \
+    python3-full \
+    python3-pip \
     nano=7.2-1 \
     wget \
     bc && \    
