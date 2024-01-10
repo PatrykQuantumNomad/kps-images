@@ -28,6 +28,8 @@ USER root
 # Install required packages
 RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \    
     lsb-release=12.0-1 \
+    bash=5.2.15-2 \
+    bash-completion=1:2.11-6 \
     jq=1.6-2.1 \
     python3-full \
     python3-pip \
@@ -62,7 +64,7 @@ ARG ATLANTIS_GID=10000
 ENV ATLANTIS_GID=${ATLANTIS_GID}
 
 # Update UID and GID of atlantis user
-RUN usermod -u $ATLANTIS_UID atlantis && groupmod -g $ATLANTIS_GID atlantis
+RUN usermod -u $ATLANTIS_UID -s /bin/bash atlantis && groupmod -g $ATLANTIS_GID atlantis
 
 # Switch user
 USER atlantis
