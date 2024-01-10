@@ -14,12 +14,13 @@ validate_vault_config() {
 @test "convert_hcl_to_json with existing file" {
     # Create a temporary file
     local temp_hcl_file="$(mktemp)"
-    echo -e "policy \"test\"\n{ capabilities = [\"read\"] }" > "$temp_hcl_file"
+    echo -e "path \"test\"\n{\n capabilities = [\"read\"]\n}" > "$temp_hcl_file"
 
     # Run the function with the temporary file
     run convert_hcl_to_json "$temp_hcl_file"
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "{\"policy\" : \"policy \\\"test\\\" { capabilities = [\\\"read\\\"] } \"}" ]
+    echo "Test ${lines[0]}"
+    [ "${lines[0]}" = "{\"policy\" : \"path \\\"test\\\"\n{\n capabilities = [\\\"read\\\"]\n}\"}" ]
 
     # Clean up the temporary file
     rm -f "$temp_hcl_file"

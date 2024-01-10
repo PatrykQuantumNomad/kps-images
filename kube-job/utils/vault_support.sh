@@ -32,7 +32,7 @@ convert_hcl_to_json() {
 
     # Convert HCL file content to a single line JSON string
     local single_line
-    single_line=$(< "${hcl_file}" tr '\n' ' ' | sed 's/"/\\"/g')
+    single_line=$(cat "${hcl_file}" | sed -e ':a' -e 'N' -e '$!ba' -e 's/\n/\\n/g' -e 's/"/\\"/g')
 
     # Output the JSON string
     echo "{\"policy\" : \"${single_line}\"}"
