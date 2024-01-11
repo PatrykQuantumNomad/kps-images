@@ -30,7 +30,7 @@ fi
 /usr/local/bin/gcloud_setup.sh
 
 # Import the functions
-. /home/atlantis/scripts/support.sh
+. /kubert/scripts/support.sh
 
 # Ensure the environment file is empty or create it if it doesn't exist
 > "$ENV_FILE"
