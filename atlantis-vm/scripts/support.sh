@@ -11,7 +11,11 @@ set -eu  # Exit immediately if a command exits with a non-zero status or an unde
 # Parameters:
 #   $1 - The message to log.
 log_message() {
-    echo "$(date +"%Y-%m-%d %T"): $1" | tee -a "$LOG_FILE"
+    if [ -n "${LOG_FILE}" ] && [ -f "${LOG_FILE}" ]; then
+        echo "$(date +"%Y-%m-%d %T"): $1" | tee -a "$LOG_FILE"
+    else
+        echo "$(date +"%Y-%m-%d %T"): $1"
+    fi    
 }
 
 # Fetches and exports a secret from Google Cloud Secret Manager.
@@ -103,10 +107,10 @@ fetch_gke_cluster_credentials() {
     CMD="gcloud container clusters get-credentials ${cluster_name} --project ${project_id} --internal-ip"
 
     LOCATION_TYPE=$(echo "${location}" | grep -o "-" | wc -l)
-    if [ $LOCATION_TYPE -eq 2 ]; then
-        CMD+=" --zone ${location}"
+    if [ "$LOCATION_TYPE" -eq 2 ]; then
+        CMD="${CMD} --zone ${location}"
     else
-        CMD+=" --region ${location}"
+        CMD="${CMD} --region ${location}"
     fi
 
     log_message "Fetching GKE cluster credentials for cluster: ${cluster_name}, location: ${location}"
