@@ -16,10 +16,15 @@
 #
 # Copyright 2023 Translucent Computing Inc.
 
-set -e
+set -eu # Exit immediately if a command exits with a non-zero status or an undefined variable is used.
 
 # Path to the environment file
 ENV_FILE="/home/atlantis/env_var.sh"
+
+# Create log dir for audit logs
+if [ ! -d "/home/atlantis/log/" ]; then
+    mkdir -p /home/atlantis/log/
+fi
 
 # Configure gcloud
 /usr/local/bin/gcloud_setup.sh

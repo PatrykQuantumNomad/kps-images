@@ -6,7 +6,6 @@
 # Copyright 2024 Translucent Computing Inc.
 
 set -eu  # Exit immediately if a command exits with a non-zero status or an undefined variable is used.
-set -o pipefail  # Check for errors in pipelines.
 
 # Log file path
 LOG_FILE="/home/atlantis/log/support.log"
@@ -107,7 +106,7 @@ fetch_gke_cluster_credentials() {
 
     CMD="gcloud container clusters get-credentials ${cluster_name} --project ${project_id} --internal-ip"
 
-    LOCATION_TYPE=$(grep -o "-" <<< "${location}" | wc -l)
+    LOCATION_TYPE=$(echo "${location}" | grep -o "-" | wc -l)
     if [ $LOCATION_TYPE -eq 2 ]; then
         CMD+=" --zone ${location}"
     else

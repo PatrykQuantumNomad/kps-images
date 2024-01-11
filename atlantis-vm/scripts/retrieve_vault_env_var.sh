@@ -19,7 +19,7 @@
 #
 # Copyright 2024 Translucent Computing Inc.
 
-set -euo pipefail
+set -eu # Exit immediately if a command exits with a non-zero status or an undefined variable is used.
 
 # Validate script arguments
 if [ $# -ne 5 ]; then
