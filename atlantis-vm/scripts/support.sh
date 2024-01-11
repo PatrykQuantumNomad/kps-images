@@ -1,0 +1,123 @@
+#!/bin/sh
+
+# This script contains helper functions for configuring the environment and managing secrets.
+# It is designed to be sourced by other shell scripts that require these functionalities.
+#
+# Copyright 2024 Translucent Computing Inc.
+
+set -eu  # Exit immediately if a command exits with a non-zero status or an undefined variable is used.
+set -o pipefail  # Check for errors in pipelines.
+
+# Log file path
+LOG_FILE="/home/atlantis/log/support.log"
+
+# Logs a message to the console and to a log file.
+# Parameters:
+#   $1 - The message to log.
+log_message() {
+    echo "$(date +"%Y-%m-%d %T"): $1" | tee -a "$LOG_FILE"
+}
+
+
+# Fetches and exports a secret from Google Cloud Secret Manager.
+# Optionally, writes the secret to a specified environment file.
+#
+# Parameters:
+#   $1 - Secret name in Google Cloud Secret Manager.
+#   $2 - Secret version.
+#   $3 - Environment variable name to store the secret.
+#   $4 - Flag to write the secret to the file (true/false).
+#   $5 - Optional environment file path.
+#
+# Returns:
+#   0 on success, 1 on failure.
+fetch_and_export_secret() {
+    secret_name=${1:?"Secret name not provided"}
+    version=${2:?"Version not provided"}
+    env_var_name=${3:?"Environment variable name not provided"}
+    write_to_file=${4:?"Write to file flag not provided"}
+    env_file=${5:-}
+
+    log_message "Retrieving secret: $secret_name (version $version)"
+    if secret_value=$(gcloud secrets versions access $version --secret="$secret_name"); then
+        export $env_var_name="$secret_value"
+        log_message "Exported $env_var_name"
+
+        if [ "$write_to_file" = true ] && [ -n "$env_file" ]; then
+            if echo "export $env_var_name='$secret_value'" >> "$env_file"; then
+                log_message "Written $env_var_name to file"
+            else
+                log_message "Failed to write $env_var_name to file"
+                return 1
+            fi
+        fi
+    else
+        log_message "Failed to retrieve secret: $secret_name"
+        return 1
+    fi
+}
+
+# Retrieves a specified Kubernetes secret and writes its contents to files in a specified directory.
+# Before saving new files, it cleans up any existing files in the directory.
+#
+# Parameters:
+#   $1 - secret_name: The name of the Kubernetes secret to fetch.
+#   $2 - namespace: The Kubernetes namespace where the secret is located.
+#   $3 - dir: The directory where the secret's contents will be saved.
+#        The function expects this directory to exist and have appropriate write permissions.
+#
+# Files Created:
+#   - ca.crt: Contains the CA certificate extracted from the secret.
+#   - tls.crt: Contains the TLS certificate extracted from the secret.
+#   - tls.key: Contains the TLS key extracted from the secret.
+#
+# Returns:
+#   0 on success, 1 on failure.
+fetch_and_save_k8s_secret() {
+    secret_name=${1:?"Secret name not provided"}
+    namespace=${2:?"Namespace not provided"}
+    dir=${3:?"Directory path not provided"}
+
+    # Clean up any existing files in the directory
+    log_message "Cleaning up existing files in ${dir}."
+    rm -f "${dir}"/*
+
+    log_message "Fetching Kubernetes secret: $secret_name from namespace $namespace."
+    if secret=$(kubectl get secret "$secret_name" -n "$namespace" -o json); then
+        echo "$secret" | jq -r '.data["ca.crt"]' | base64 --decode > "${dir}/ca.crt"
+        echo "$secret" | jq -r '.data["tls.crt"]' | base64 --decode > "${dir}/tls.crt"
+        echo "$secret" | jq -r '.data["tls.key"]' | base64 --decode > "${dir}/tls.key"
+        log_message "Successfully saved Kubernetes secret to ${dir}/ca.crt, ${dir}/tls.crt, and ${dir}/tls.key."
+    else
+        log_message "Failed to fetch Kubernetes secret: $secret_name"
+        return 1
+    fi
+}
+
+# Sets up the Kubernetes context by fetching the credentials for a GKE cluster.
+#
+# Parameters:
+#   $1 - cluster_name: The name of the GKE cluster.
+#   $2 - location: The location (zone or region) of the GKE cluster.
+#   $3 - project_id: Google Cloud project ID.
+fetch_gke_cluster_credentials() {
+    cluster_name=${1:?"Cluster name not provided"}
+    location=${2:?"Cluster location not provided"}
+    project_id=${3:?"Project ID not provided"}
+
+    CMD="gcloud container clusters get-credentials ${cluster_name} --project ${project_id} --internal-ip"
+
+    LOCATION_TYPE=$(grep -o "-" <<< "${location}" | wc -l)
+    if [ $LOCATION_TYPE -eq 2 ]; then
+        CMD+=" --zone ${location}"
+    else
+        CMD+=" --region ${location}"
+    fi
+
+    log_message "Fetching GKE cluster credentials for cluster: ${cluster_name}, location: ${location}"
+    
+    if ! $CMD; then
+        log_message "Failed to fetch GKE cluster credentials for cluster: ${cluster_name}, location: ${location}"
+        return 1
+    fi
+}

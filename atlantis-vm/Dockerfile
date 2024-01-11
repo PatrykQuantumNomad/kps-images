@@ -88,6 +88,12 @@ COPY ./scripts/infracost.sh /usr/local/bin/infracost.sh
 COPY ./scripts/terrascan.sh /usr/local/bin/terrascan.sh
 COPY ./scripts/gcloud_setup.sh /usr/local/bin/gcloud_setup.sh
 
+# Support functions
+COPY ./scripts/support.sh /home/atlantis/scripts/support.sh
+
+# Vault workflow script
+COPY ./scripts/retrieve_vault_env_var.sh /home/atlantis/scripts/retrieve_vault_env_var.sh
+
 # Copy the custom entrypoint script
 COPY ./scripts/custom-entrypoint.sh /usr/local/bin/custom-entrypoint.sh
 

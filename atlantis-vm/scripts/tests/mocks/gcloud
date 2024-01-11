@@ -1,0 +1,31 @@
+#!/bin/bash
+
+echo "Number of Parameters: $#" >&2
+echo "Script Parameters:" >&2
+for arg in "$@"; do
+    echo "$arg" >&2
+done
+
+# Mock implementation of gcloud command
+if [[ $1 == "secrets" && $2 == "versions" && $3 == "access" ]]; then
+    # Handling 'gcloud secrets versions access' command
+    if [[ $5 == "--secret=invalid-secret" ]]; then
+        echo "Secret not found" >&2
+        exit 1
+    else
+        echo "mocked_secret_value"
+    fi
+elif [[ $1 == "container" && $2 == "clusters" && $3 == "get-credentials" ]]; then
+    # Handling 'gcloud container clusters get-credentials' command
+    CLUSTER_NAME=$4
+    # You can add more logic here to simulate different scenarios based on the cluster name or other parameters.
+    if [[ $CLUSTER_NAME == "invalid-cluster" ]]; then
+        echo "Cluster not found" >&2
+        exit 1
+    else
+        echo "Fetched credentials for cluster $CLUSTER_NAME"
+    fi
+else
+    echo "Command not supported" >&2
+    exit 1
+fi

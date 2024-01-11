@@ -1,0 +1,68 @@
+#!/bin/sh
+
+# This script sets up the environment for Terraform with Vault. It retrieves secrets from Google Cloud Secret Manager
+# and Kubernetes TLS certificates to configure the Vault provider in Terraform.
+#
+# Usage:
+#   ./setup_environment.sh <CLUSTER_NAME> <LOCATION> <PROJECT_ID> <VAULT_TLS_NAMESPACE> <VAULT_TLS_SECRET_NAME>
+#
+# Arguments:
+#   CLUSTER_NAME - Name of the GKE cluster.
+#   LOCATION - Location of the GKE cluster (zone or region).
+#   PROJECT_ID - Google Cloud project ID.
+#   VAULT_TLS_NAMESPACE - Kubernetes namespace of the Vault TLS secret.
+#   VAULT_TLS_SECRET_NAME - Name of the Vault TLS secret in Kubernetes.
+#
+# Dependencies:
+#   - Google Cloud SDK and kubectl must be installed and configured.
+#   - jq tool for parsing JSON data.
+#
+# Copyright 2024 Translucent Computing Inc.
+
+set -euo pipefail
+
+# Validate script arguments
+if [ $# -ne 5 ]; then
+    echo "Error: Invalid number of arguments."
+    echo "Usage: $0 <CLUSTER_NAME> <LOCATION> <PROJECT_ID> <VAULT_TLS_NAMESPACE> <VAULT_TLS_SECRET_NAME>"
+    exit 1
+fi
+
+# Read arguments
+CLUSTER_NAME=$1
+LOCATION=$2
+PROJECT_ID=$3
+VAULT_TLS_NAMESPACE=$4
+VAULT_TLS_SECRET_NAME=$5
+
+# Files
+ENV_FILE="/home/atlantis/env_var_vault.sh"
+TMPDIR="/tmp/kubectl_$(tr -dc A-Za-z0-9 </dev/urandom | head -c 13)"
+KUBECONFIG_PATH="${TMPDIR}/config"
+
+# Import the functions
+. /home/atlantis/scripts/support.sh
+
+# Ensure the environment file is empty or create it if it doesn't exist
+> "$ENV_FILE"
+
+# Fetch each secret from Google Cloud Secret Manager, export it, and write to the env file
+fetch_and_export_secret "tc-tekstack-kps-prod-tf-user-sm" "latest" "TERRAFORM_VAULT_USERNAME" true "$ENV_FILE"
+fetch_and_export_secret "tc-tekstack-kps-prod-tf-password-sm" "latest" "TERRAFORM_VAULT_PASSWORD" true "$ENV_FILE"
+
+# Setup temporary kubectl config
+mkdir -p "${TMPDIR}"
+trap 'rm -rf "${TMPDIR}"' EXIT
+
+export KUBECONFIG="${KUBECONFIG_PATH}"
+
+# Fetch GKE cluster credentials and set up Kubernetes context
+fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
+
+# Fetch and save the required Kubernetes secret
+VAULT_TLS_DIR="/home/atlantis/vault-tls"
+fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
+
+echo "export VAULT_CACERT='${VAULT_CACERT}'" >> "$ENV_FILE"
+echo "export VAULT_CLIENT_CERT='${VAULT_CLIENT_CERT}'" >> "$ENV_FILE"
+echo "export VAULT_CLIENT_KEY='${VAULT_CLIENT_KEY}'" >> "$ENV_FILE"

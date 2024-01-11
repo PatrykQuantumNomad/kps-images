@@ -1,0 +1,41 @@
+#!/bin/bash
+
+echo "Number of Parameters: $#" >&2
+echo "Script Parameters:" >&2
+for arg in "$@"; do
+    echo "$arg" >&2
+done
+
+# Mock implementation of kubectl command
+if [[ $1 == "get" && $2 == "secret" ]]; then
+    secret_name=$3
+    namespace=$5
+    output_format=$6
+
+    # Check if the output format is JSON
+    if [[ $output_format != "-o" && $7 != "json" ]]; then
+        echo "Invalid output format" >&2
+        exit 1
+    fi
+
+    # Simulate different scenarios based on secret name and namespace
+    if [[ $secret_name == "invalid-secret" || $namespace != "default" ]]; then
+        echo "Secret $secret_name in namespace $namespace not found" >&2
+        exit 1
+    else
+        # Simulate a JSON response for a valid secret
+        echo '{
+            "apiVersion": "v1",
+            "data": {
+                "ca.crt": "Y2EtY2VydGlmaWNhdGU=",
+                "tls.crt": "dGxzLWNlcnRpZmljYXRl",
+                "tls.key": "dGxzLWtleQ=="
+            },
+            "kind": "Secret",
+            "metadata": {
+                "name": "'"${secret_name}"'",
+                "namespace": "'"${namespace}"'"
+            }
+        }'
+    fi
+fi
