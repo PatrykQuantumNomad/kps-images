@@ -22,7 +22,7 @@ finish() {
 # for use with maketemp() to automatically clean up temporary files, especially
 # those used to store credentials.
 setup_trap_handler() {
-  readonly DELETE_AT_EXIT="$(mktemp -d)"
+  DELETE_AT_EXIT="$(mktemp -d)"
   trap finish EXIT
 }
 
@@ -47,18 +47,15 @@ init_credentials() {
   if [ -z "${SERVICE_ACCOUNT_JSON:-}" ]; then
     echo "Error: SERVICE_ACCOUNT_JSON must contain the JSON string (not the" >&2
     echo "file path) of the service account credentials.  For example:" >&2
-    # shellcheck disable=SC2016
     echo 'export SERVICE_ACCOUNT_JSON=$(< ~/.credentials/my-sa-key.json)' >&2
     return 1
   fi
 
-  local tmpfile
-  # shellcheck disable=SC2119
   tmpfile="$(maketemp)"
   printf '%s' "${SERVICE_ACCOUNT_JSON}" > "${tmpfile}"
 
-   # Rename tmpfile to have a .json extension
-  local jsonfile="${tmpfile}.json"
+  # Rename tmpfile to have a .json extension
+  jsonfile="${tmpfile}.json"
   mv "${tmpfile}" "${jsonfile}"
 
   # Terraform and most other tools respect GOOGLE_CREDENTIALS

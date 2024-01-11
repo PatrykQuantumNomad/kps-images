@@ -7,16 +7,12 @@
 
 set -eu  # Exit immediately if a command exits with a non-zero status or an undefined variable is used.
 
-# Log file path
-LOG_FILE="/home/atlantis/log/support.log"
-
 # Logs a message to the console and to a log file.
 # Parameters:
 #   $1 - The message to log.
 log_message() {
     echo "$(date +"%Y-%m-%d %T"): $1" | tee -a "$LOG_FILE"
 }
-
 
 # Fetches and exports a secret from Google Cloud Secret Manager.
 # Optionally, writes the secret to a specified environment file.

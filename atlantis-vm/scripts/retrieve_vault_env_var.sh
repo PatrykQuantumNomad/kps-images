@@ -37,11 +37,12 @@ VAULT_TLS_SECRET_NAME=$5
 
 # Files
 ENV_FILE="/home/atlantis/env_var_vault.sh"
+VAULT_TLS_DIR="/home/atlantis/vault-tls"
 TMPDIR="/tmp/kubectl_$(tr -dc A-Za-z0-9 </dev/urandom | head -c 13)"
 KUBECONFIG_PATH="${TMPDIR}/config"
 
 # Import the functions
-. /home/atlantis/scripts/support.sh
+. /kubert/scripts/support.sh
 
 # Ensure the environment file is empty or create it if it doesn't exist
 > "$ENV_FILE"
@@ -60,7 +61,6 @@ export KUBECONFIG="${KUBECONFIG_PATH}"
 fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
 
 # Fetch and save the required Kubernetes secret
-VAULT_TLS_DIR="/home/atlantis/vault-tls"
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
 echo "export VAULT_CACERT='${VAULT_CACERT}'" >> "$ENV_FILE"

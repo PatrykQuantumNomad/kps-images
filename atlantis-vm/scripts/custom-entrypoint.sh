@@ -26,8 +26,11 @@ if [ ! -d "/home/atlantis/log/" ]; then
     mkdir -p /home/atlantis/log/
 fi
 
+# Log file path
+LOG_FILE="/home/atlantis/log/audit.log"
+
 # Configure gcloud
-/usr/local/bin/gcloud_setup.sh
+/kubert/scripts/gcloud_setup.sh
 
 # Import the functions
 . /kubert/scripts/support.sh

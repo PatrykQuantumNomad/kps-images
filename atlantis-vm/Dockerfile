@@ -66,6 +66,10 @@ ENV ATLANTIS_GID=${ATLANTIS_GID}
 # Update UID and GID of atlantis user
 RUN usermod -u $ATLANTIS_UID -s /bin/bash atlantis && groupmod -g $ATLANTIS_GID atlantis
 
+# Copy all the script
+COPY ./scripts/ /kubert/scripts/
+RUN chown -R ${ATLANTIS_UID}:${ATLANTIS_GID} /kubert
+
 # Switch user
 USER atlantis
 
@@ -83,20 +87,8 @@ RUN gcloud --version && \
     tfsec --version && \
     infracost --version
 
-# gcloud scripts
-COPY ./scripts/gcloud_setup.sh /usr/local/bin/gcloud_setup.sh
-
-# Support functions
-COPY ./scripts/support.sh /kubert/scripts/support.sh
-COPY ./scripts/infracost.sh /kubert/scripts/infracost.sh
-COPY ./scripts/terrascan.sh /kubert/scripts/terrascan.sh
-COPY ./scripts/retrieve_vault_env_var.sh /kubert/scripts/retrieve_vault_env_var.sh
-RUN chown -R ${ATLANTIS_UID}:${ATLANTIS_GID} /kubert
-
-# Copy the custom entrypoint script
-COPY ./scripts/custom-entrypoint.sh /usr/local/bin/custom-entrypoint.sh
 
 RUN terrascan init
 
 # Set the custom entrypoint script
-ENTRYPOINT ["custom-entrypoint.sh"]
+ENTRYPOINT ["/kubert/scripts/custom-entrypoint.sh"]
