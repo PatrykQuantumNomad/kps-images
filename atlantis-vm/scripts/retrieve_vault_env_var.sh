@@ -63,6 +63,8 @@ fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
 # Fetch and save the required Kubernetes secret
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
-echo "export VAULT_CACERT='${VAULT_CACERT}'" >> "$ENV_FILE"
-echo "export VAULT_CLIENT_CERT='${VAULT_CLIENT_CERT}'" >> "$ENV_FILE"
-echo "export VAULT_CLIENT_KEY='${VAULT_CLIENT_KEY}'" >> "$ENV_FILE"
+{
+    echo "export VAULT_CACERT='${VAULT_TLS_DIR}/ca.crt'"
+    echo "export VAULT_CLIENT_CERT='${VAULT_TLS_DIR}/tls.crt'"
+    echo "export VAULT_CLIENT_KEY='${VAULT_TLS_DIR}/tls.key'"
+} >> "$ENV_FILE"
