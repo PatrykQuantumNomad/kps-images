@@ -13,10 +13,32 @@ teardown() {
 }
 
 @test "Test fetch_and_export_secret with valid parameters" {
-    run fetch_and_export_secret "test-secret" "latest" "TEST_VAR" true "/tmp/env_file"
+    run fetch_and_export_secret "test-secret" "latest" "TEST_VAR" true "/tmp/env_file"    
     [ "$status" -eq 0 ]
     [ -f "/tmp/env_file" ]
-    grep -q "export TEST_VAR='mocked_secret_value'" "/tmp/env_file"
+    grep -q "TEST_VAR='mocked_secret_value'" "/tmp/env_file"
+}
+
+@test "Test multiple updates to env file with CSV content" {
+    # Initialize the environment file with empty CSV
+    : > /tmp/env_file
+
+    # Run fetch_and_export_secret multiple times with different parameters
+    run fetch_and_export_secret "first-secret" "latest" "FIRST_VAR" true "/tmp/env_file"
+    [ "$status" -eq 0 ]
+    run fetch_and_export_secret "second-secret" "latest" "SECOND_VAR" true "/tmp/env_file"
+    [ "$status" -eq 0 ]
+    run fetch_and_export_secret "third-secret" "latest" "THIRD_VAR" true "/tmp/env_file"
+    [ "$status" -eq 0 ]
+
+    cat /tmp/env_file
+
+    # Check if the environment file exists and is not empty
+    [ -f "/tmp/env_file" ]
+    [ -s "/tmp/env_file" ]
+
+    # Validate the JSON structure and content
+    grep -q "FIRST_VAR='mocked_secret_value',SECOND_VAR='mocked_secret_value',THIRD_VAR='mocked_secret_value'" "/tmp/env_file"    
 }
 
 @test "Test fetch_and_export_secret with missing parameters" {

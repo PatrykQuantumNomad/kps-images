@@ -47,12 +47,22 @@ fetch_and_export_secret() {
         log_message "Exported $env_var_name"
 
         if [ "$write_to_file" = true ] && [ -n "$env_file" ]; then
-            if echo "export $env_var_name='$secret_value'" >> "$env_file"; then
-                log_message "Written $env_var_name to file"
-            else
-                log_message "Failed to write $env_var_name to file"
+            # Check if file is empty to determine whether to prepend a comma
+            if [ -s "$env_file" ]; then
+                # File is not empty, prepend a comma
+                if ! echo -n "," >> "$env_file"; then
+                    log_message "Failed to write to file: $env_file"
+                    return 1
+                fi
+            fi
+
+            # Append the new environment variable and its value
+            if ! echo -n "$env_var_name='$secret_value'" >> "$env_file"; then
+                log_message "Failed to write to file: $env_file"
                 return 1
             fi
+
+            log_message "Written $env_var_name to file"
         fi
     else
         log_message "Failed to retrieve secret: $secret_name"

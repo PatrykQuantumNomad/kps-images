@@ -8,7 +8,7 @@ set -eu # Exit immediately if a command exits with a non-zero status or an undef
 
 # Path to the environment file
 # Define paths for environment and log files
-ENV_FILE="/home/atlantis/env_var.sh"
+ENV_FILE="/home/atlantis/env_var.csv"
 LOG_DIR="/home/atlantis/log/"
 LOG_FILE="$LOG_DIR/audit.log"
 
