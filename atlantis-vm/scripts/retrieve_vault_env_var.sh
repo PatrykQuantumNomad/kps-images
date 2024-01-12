@@ -41,11 +41,11 @@ KUBECONFIG_PATH="${TMPDIR}/config"
 . /kubert/scripts/support.sh
 
 # Initialize environment file
-: > "$ENV_VAUL_FILE"
+: > "$ENV_VAULT_FILE"
 
 # Fetch each secret from Google Cloud Secret Manager, export it, and write to the env file
-fetch_and_export_secret "tc-tekstack-kps-prod-tf-user-sm" "latest" "TERRAFORM_VAULT_USERNAME" true "$ENV_VAUL_FILE"
-fetch_and_export_secret "tc-tekstack-kps-prod-tf-password-sm" "latest" "TERRAFORM_VAULT_PASSWORD" true "$ENV_VAUL_FILE"
+fetch_and_export_secret "tc-tekstack-kps-prod-tf-user-sm" "latest" "TERRAFORM_VAULT_USERNAME" true "$ENV_VAULT_FILE"
+fetch_and_export_secret "tc-tekstack-kps-prod-tf-password-sm" "latest" "TERRAFORM_VAULT_PASSWORD" true "$ENV_VAULT_FILE"
 
 # Setup temporary kubectl config
 mkdir -p "${TMPDIR}"
@@ -60,6 +60,6 @@ fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
 # Append TLS cert details to the environment file in CSV format
-echo "VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt," >> "$ENV_VAUL_FILE"
-echo "VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt," >> "$ENV_VAUL_FILE"
-echo "VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_VAUL_FILE"
+echo "VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt," >> "$ENV_VAULT_FILE"
+echo "VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt," >> "$ENV_VAULT_FILE"
+echo "VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_VAULT_FILE"
