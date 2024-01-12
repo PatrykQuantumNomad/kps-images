@@ -53,13 +53,11 @@ trap 'rm -rf "${TMPDIR}"' EXIT
 
 export KUBECONFIG="${KUBECONFIG_PATH}"
 
-# Fetch GKE cluster credentials and set up Kubernetes context
+# Fetch GKE cluster credentials and set up Kubernetes contexts
 fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
 
 # Fetch and save the required Kubernetes secret
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
 # Append TLS cert details to the environment file in CSV format
-echo "VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt," >> "$ENV_VAULT_FILE"
-echo "VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt," >> "$ENV_VAULT_FILE"
-echo "VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_VAULT_FILE"
+echo ",VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt,VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt,VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_VAULT_FILE"
