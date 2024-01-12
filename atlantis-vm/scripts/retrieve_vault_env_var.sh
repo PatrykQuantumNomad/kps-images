@@ -3,9 +3,6 @@
 # This script sets up the environment for Terraform with Vault. It retrieves secrets from Google Cloud Secret Manager
 # and Kubernetes TLS certificates to configure the Vault provider in Terraform.
 #
-# Usage:
-#   ./setup_environment.sh <CLUSTER_NAME> <LOCATION> <PROJECT_ID> <VAULT_TLS_NAMESPACE> <VAULT_TLS_SECRET_NAME>
-#
 # Arguments:
 #   CLUSTER_NAME - Name of the GKE cluster.
 #   LOCATION - Location of the GKE cluster (zone or region).
@@ -36,7 +33,6 @@ VAULT_TLS_NAMESPACE=$4
 VAULT_TLS_SECRET_NAME=$5
 
 # Files
-ENV_FILE="/home/atlantis/env_var_vault.cvs"
 VAULT_TLS_DIR="/home/atlantis/vault-tls"
 TMPDIR="/tmp/kubectl_$(tr -dc A-Za-z0-9 </dev/urandom | head -c 13)"
 KUBECONFIG_PATH="${TMPDIR}/config"
@@ -45,11 +41,11 @@ KUBECONFIG_PATH="${TMPDIR}/config"
 . /kubert/scripts/support.sh
 
 # Initialize environment file
-: > "$ENV_FILE"
+: > "$ENV_VAUL_FILE"
 
 # Fetch each secret from Google Cloud Secret Manager, export it, and write to the env file
-fetch_and_export_secret "tc-tekstack-kps-prod-tf-user-sm" "latest" "TERRAFORM_VAULT_USERNAME" true "$ENV_FILE"
-fetch_and_export_secret "tc-tekstack-kps-prod-tf-password-sm" "latest" "TERRAFORM_VAULT_PASSWORD" true "$ENV_FILE"
+fetch_and_export_secret "tc-tekstack-kps-prod-tf-user-sm" "latest" "TERRAFORM_VAULT_USERNAME" true "$ENV_VAUL_FILE"
+fetch_and_export_secret "tc-tekstack-kps-prod-tf-password-sm" "latest" "TERRAFORM_VAULT_PASSWORD" true "$ENV_VAUL_FILE"
 
 # Setup temporary kubectl config
 mkdir -p "${TMPDIR}"
@@ -64,6 +60,6 @@ fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
 # Append TLS cert details to the environment file in CSV format
-echo "VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt," >> "$ENV_FILE"
-echo "VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt," >> "$ENV_FILE"
-echo "VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_FILE"
+echo "VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt," >> "$ENV_VAUL_FILE"
+echo "VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt," >> "$ENV_VAUL_FILE"
+echo "VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_VAUL_FILE"
