@@ -5,6 +5,8 @@
 #
 # Copyright 2023 Translucent Computing Inc.
 
+set -eu
+
 # Scan Terraform plan file using Terrascan
 terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > output
 exitcode=$?

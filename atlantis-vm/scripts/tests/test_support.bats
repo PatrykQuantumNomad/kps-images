@@ -8,6 +8,10 @@ setup() {
     export LOG_FILE="$BATS_TMPDIR/support.log"
 }
 
+teardown() {
+    rm -f "$LOG_FILE"
+}
+
 @test "Test fetch_and_export_secret with valid parameters" {
     run fetch_and_export_secret "test-secret" "latest" "TEST_VAR" true "/tmp/env_file"
     [ "$status" -eq 0 ]

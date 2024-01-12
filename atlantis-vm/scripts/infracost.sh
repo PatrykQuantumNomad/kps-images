@@ -7,19 +7,21 @@
 #
 # Copyright 2023 Translucent Computing Inc.
 
+set -eu
+
 # Generate a cost breakdown from Terraform plan
-infracost breakdown --path=$SHOWFILE \
+infracost breakdown --path="$SHOWFILE" \
                     --format=json \
                     --log-level=info \
-                    --out-file=$INFRACOST_OUTPUT \
-                    --project-name=$REPO_REL_DIR
+                    --out-file="$INFRACOST_OUTPUT" \
+                    --project-name="$REPO_REL_DIR"
 
 # Extract cost data from the JSON output using jq
-past_total_monthly_cost=$(cat $INFRACOST_OUTPUT | jq -r "(.pastTotalMonthlyCost // 0) | tonumber")
-total_monthly_cost=$(cat $INFRACOST_OUTPUT | jq -r "(.totalMonthlyCost // 0) | tonumber")
-diff_total_monthly_cost=$(cat $INFRACOST_OUTPUT | jq -r "(.diffTotalMonthlyCost // 0) | tonumber")
+past_total_monthly_cost=$(jq -r "(.pastTotalMonthlyCost // 0) | tonumber" < "$INFRACOST_OUTPUT")
+total_monthly_cost=$(jq -r "(.totalMonthlyCost // 0) | tonumber" < "$INFRACOST_OUTPUT")
+diff_total_monthly_cost=$(jq -r "(.diffTotalMonthlyCost // 0) | tonumber" < "$INFRACOST_OUTPUT")
 
-currency=$(cat $INFRACOST_OUTPUT | jq -r '.currency | select (.!=null)')
+currency=$(jq -r '.currency | select(. != null)' < "$INFRACOST_OUTPUT")
 if [ "$currency" = "" ] || [ "$currency" = "USD" ]; then
     currency="$"
 elif [ "$currency" = "EUR" ]; then
@@ -35,74 +37,70 @@ diff_output=$(infracost output --no-color --format diff --show-skipped --path=$I
 
 # Function to determine the change symbol
 change_symbol () {
-    local old=$1
-    local new=$2
+    old_change_symbol=$1
+    new_change_symbol=$2
 
-    local change_symbol="+"
-    if [ "$(echo "$new < $old" | bc -l)" = 1 ]; then
-    change_symbol=""
+    change_symbol_result="+"
+    if [ "$(echo "$new_change_symbol < $old_change_symbol" | bc -l)" = 1 ]; then
+        change_symbol_result=""
     fi
 
-    printf "%s" "$change_symbol"
+    printf "%s" "$change_symbol_result"
 }
 
 # Function to display the percentage change
 percent_display () {
-    local old=$1
-    local new=$2
+    old_percent_display=$1
+    new_percent_display=$2
 
-    local percent
-    local sym
+    percent_display_result=""
+    sym_percent_display=""
 
-    percent=$(calculate_percentage "$old" "$new")
-    sym=$(change_symbol "$old" "$new")
+    percent_display_result=$(calculate_percentage "$old_percent_display" "$new_percent_display")
+    sym_percent_display=$(change_symbol "$old_percent_display" "$new_percent_display")
 
-    local s=""
-    if [ -n "$percent" ]; then
-    s="$(printf "%.0f" "$percent")"
-    s=" ($sym$s%%)"
+    s_percent_display=""
+    if [ -n "$percent_display_result" ]; then
+        s_percent_display="$(printf "%.0f" "$percent_display_result")"
+        s_percent_display=" ($sym_percent_display$s_percent_display%%)"
     fi
 
-    printf "%s" "$s"
+    printf "%s" "$s_percent_display"
 }
 
 # Function to calculate percentage change
 calculate_percentage () {
-    local old=$1
-    local new=$2
+    old_calculate_percentage=$1
+    new_calculate_percentage=$2
 
-    local percent=""
+    percent_calculate_percentage=""
 
-    # If both old and new costs are greater than 0
-    if [ "$(echo "$old > 0" | bc -l)" = 1 ] && [ "$(echo "$new > 0" | bc -l)" = 1 ]; then
-    percent="$(echo "scale=6; $new / $old * 100 - 100" | bc)"
+    if [ "$(echo "$old_calculate_percentage > 0" | bc -l)" = 1 ] && [ "$(echo "$new_calculate_percentage > 0" | bc -l)" = 1 ]; then
+        percent_calculate_percentage="$(echo "scale=6; $new_calculate_percentage / $old_calculate_percentage * 100 - 100" | bc)"
     fi
 
-    # If both old and new costs are less than or equal to 0
-    if [ "$(echo "$old <= 0" | bc -l)" = 1 ] && [ "$(echo "$new <= 0" | bc -l)" = 1 ]; then
-    percent="0"
+    if [ "$(echo "$old_calculate_percentage <= 0" | bc -l)" = 1 ] && [ "$(echo "$new_calculate_percentage <= 0" | bc -l)" = 1 ]; then
+        percent_calculate_percentage="0"
     fi
 
-    printf "%s" "$percent"
+    printf "%s" "$percent_calculate_percentage"
 }
 
 # Function to format the cost output
 format_cost () {
-    cost=$1
+    cost_format_cost=$1
 
-    if [ -z "$cost" ] || [ "$cost" = "null" ]; then
-    echo "-"
-    elif [ "$(echo "$cost < 100" | bc -l)" = 1 ]; then
-    printf "$currency%0.2f" "$cost"
+    if [ -z "$cost_format_cost" ] || [ "$cost_format_cost" = "null" ]; then
+        echo "-"
+    elif [ "$(echo "$cost_format_cost < 100" | bc -l)" = 1 ]; then
+        printf "$currency%0.2f" "$cost_format_cost"
     else
-    printf "$currency%0.0f" "$cost"
+        printf "$currency%0.0f" "$cost_format_cost"
     fi
 }
 
 # Calculate the percentage change
 percent=$(percent_display "$past_total_monthly_cost" "$total_monthly_cost" | sed "s/%/%%/g")
-
-# Determine if it's an increase or decrease
 change_word="increase"
 if [ "$(echo "$past_total_monthly_cost > $total_monthly_cost" | bc -l)" = 1 ]; then
     change_word="decrease"
@@ -111,13 +109,14 @@ fi
 # Format and print the message
 msg="##### Infracost estimate #####"
 msg="${msg}\n\n"
-msg="${msg}Monthly cost will $change_word by $(format_cost $diff_total_monthly_cost)$percent\n"
+msg="${msg}Monthly cost will $change_word by $(format_cost "$diff_total_monthly_cost")$percent\n"
 msg="${msg}\n"
-msg="${msg}Previous monthly cost: $(format_cost $past_total_monthly_cost)\n"
-msg="${msg}New monthly cost: $(format_cost $total_monthly_cost)\n"
+msg="${msg}Previous monthly cost: $(format_cost "$past_total_monthly_cost")\n"
+msg="${msg}New monthly cost: $(format_cost "$total_monthly_cost")\n"
 msg="${msg}\n"
 msg="${msg}Infracost output:\n"
 msg="${msg}\n"
+diff_output=$(infracost output --no-color --format diff --show-skipped --path="$INFRACOST_OUTPUT")
 msg="${msg}$(echo "$diff_output" | sed 's/^/    /' | sed "s/%/%%/g")\n"
 
 printf "$msg"

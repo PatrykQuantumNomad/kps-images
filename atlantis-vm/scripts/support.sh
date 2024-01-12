@@ -11,11 +11,15 @@ set -eu  # Exit immediately if a command exits with a non-zero status or an unde
 # Parameters:
 #   $1 - The message to log.
 log_message() {
-    if [ -n "${LOG_FILE}" ] && [ -f "${LOG_FILE}" ]; then
+    if [ -n "${LOG_FILE}" ]; then
+        if [ ! -f "${LOG_FILE}" ]; then
+            # Create the log file if it doesn't exist
+            touch "${LOG_FILE}"
+        fi
         echo "$(date +"%Y-%m-%d %T"): $1" | tee -a "$LOG_FILE"
     else
         echo "$(date +"%Y-%m-%d %T"): $1"
-    fi    
+    fi   
 }
 
 # Fetches and exports a secret from Google Cloud Secret Manager.
@@ -76,6 +80,16 @@ fetch_and_save_k8s_secret() {
     secret_name=${1:?"Secret name not provided"}
     namespace=${2:?"Namespace not provided"}
     dir=${3:?"Directory path not provided"}
+
+    # Ensure the directory exists
+    if [ ! -d "${dir}" ]; then
+        log_message "Creating directory ${dir}."
+        mkdir -p "${dir}"
+        if [ $? -ne 0 ]; then
+            log_message "Failed to create directory ${dir}"
+            return 1
+        fi
+    fi
 
     # Clean up any existing files in the directory
     log_message "Cleaning up existing files in ${dir}."
