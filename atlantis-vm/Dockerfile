@@ -3,7 +3,7 @@
 # Copyright 2023 Translucent Computing Inc.
 
 # Atlantis version
-ARG ATLANTIS_VERSION=v0.27.0-debian
+ARG ATLANTIS_VERSION=v0.27.1-debian
 
 # Use the build argument to specify the version of the Atlantis image
 FROM ghcr.io/runatlantis/atlantis:${ATLANTIS_VERSION}
@@ -11,17 +11,16 @@ FROM ghcr.io/runatlantis/atlantis:${ATLANTIS_VERSION}
 ARG TARGETARCH
 
 # Cloud Tools version
-ARG CLOUD_SDK_VERSION=458.0.1
-ARG KUBECTL_VERSION=1.26.12
+ARG CLOUD_SDK_VERSION=462.0.1
+ARG KUBECTL_VERSION=1.27.10
 ARG KUSTOMIZE_VERSION=5.3.0
-ARG HELM_VERSION=3.13.3
+ARG HELM_VERSION=3.14.0
 
 # Terrafrom Tools version
-ARG TERRAFORM_VERSION=1.6.6
-ENV DEFAULT_TERRASCAN_VERSION=${TERRAFORM_VERSION}
-ARG TERRAGRUNT_VERSION=0.54.12
+ARG TERRAGRUNT_VERSION=0.55.0
 ARG TERRASCAN_VERSION=1.18.11
-ARG INFRACOST_VERSION=0.10.31
+ARG INFRACOST_VERSION=0.10.32
+ARG CHECKOV_VERSION=3.2.7
 
 USER root
 
@@ -33,6 +32,7 @@ RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \
     jq=1.6-2.1 \
     python3-full \
     python3-pip \
+    pipx \
     nano=7.2-1 \
     wget \
     bc && \
@@ -50,7 +50,6 @@ RUN /build/install_cloud_sdk.sh ${CLOUD_SDK_VERSION}
 RUN /build/install_kubectl.sh ${KUBECTL_VERSION} ${TARGETARCH} && \
     /build/install_kustomize.sh ${KUSTOMIZE_VERSION} ${TARGETARCH} && \
     /build/install_helm.sh ${HELM_VERSION} && \
-    /build/install_terraform.sh ${TERRAFORM_VERSION} ${TARGETARCH} && \
     /build/install_terragrunt.sh ${TERRAGRUNT_VERSION} ${TARGETARCH} && \
     /build/install_tfsec.sh && \
     /build/install_terrascan.sh ${TERRASCAN_VERSION} && \
@@ -64,7 +63,7 @@ ARG ATLANTIS_GID=10000
 ENV ATLANTIS_GID=${ATLANTIS_GID}
 
 # Update UID and GID of atlantis user
-RUN usermod -u $ATLANTIS_UID -s /bin/bash atlantis && groupmod -g $ATLANTIS_GID atlantis
+RUN usermod -u ${ATLANTIS_UID} -s /bin/bash atlantis && groupmod -g ${ATLANTIS_GID} atlantis
 
 # Copy all the script
 COPY ./scripts/ /kubert/scripts/
@@ -73,8 +72,14 @@ RUN chown -R ${ATLANTIS_UID}:${ATLANTIS_GID} /kubert
 # Switch user
 USER atlantis
 
+# Python libs with pipx
+RUN set -ex && \
+    pipx ensurepath && \
+    #Install Checkov
+    pipx install checkov==${CHECKOV_VERSION}
+
 # Set env var for atlantis user
-ENV PATH /usr/local/google-cloud-sdk/bin:$PATH
+ENV PATH /usr/local/google-cloud-sdk/bin:/home/atlantis/.local/bin:$PATH
 ENV TERM xterm
 
 RUN gcloud --version && \
@@ -85,7 +90,8 @@ RUN gcloud --version && \
     terragrunt -version && \
     terrascan version && \
     tfsec --version && \
-    infracost --version
+    infracost --version && \
+    checkov -v
 
 
 RUN terrascan init
