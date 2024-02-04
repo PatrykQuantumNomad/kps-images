@@ -139,3 +139,72 @@ validate_vault_config() {
     run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name"
     [ "$status" -ne 0 ]
 }
+
+@test "store_kv2_secret with valid data" {
+    # Mocking curl
+    curl() {             
+        echo "{\"data\": {\"success\": true}}"
+    }
+
+    secret_data='{"key":"value"}'
+    curl_opts=("--location" "--fail" "-vvv")
+    run store_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$secret_data" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]
+}
+
+@test "store_kv2_secret with invalid data" {
+    # Mocking curl to simulate an error
+    curl() {
+        echo "{\"errors\":[\"Invalid request\"]}"
+        return 1 # Simulate curl exiting with an error status
+    }
+
+    secret_data='{"key":"value"}'
+    curl_opts=("--location" "--fail" "-vvv")
+    run store_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$secret_data" "${curl_opts[@]}"
+    [ "$status" -ne 0 ]
+    # The error message check depends on how handle_curl_response() is implemented
+    [[ "${lines[0]}" =~ "Curl request failed" ]]
+}
+
+@test "rotate_root_db_password with valid data" {
+    # Mocking validate_vault_config to always succeed
+    validate_vault_config() {
+        return 0
+    }
+
+    # Mocking handle_curl_response to handle the response
+    handle_curl_response() {
+        local status=$1
+        local response=$2
+        if [[ $status -ne 0 ]] || echo "$response" | grep -q "error"; then
+            echo "Curl request failed with status $status: $response"
+            return 1
+        fi
+    }
+
+    # Mocking curl to simulate a successful response from Vault
+    curl() {
+        echo "{\"data\": {\"rotated\": true}}"
+        return 0  # Simulate a successful curl command execution
+    }
+
+    curl_opts=("--silent" "--output" "/dev/null")
+    run rotate_root_db_password "vault_token" "vault_addr" "database" "db_name" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]    
+}
+
+@test "rotate_root_db_password with curl error" {
+    # Mocking validate_vault_config and handle_curl_response as above
+
+    # Mocking curl to simulate an error response from Vault
+    curl() {
+        echo "{\"errors\": [\"Unauthorized\"]}"
+        return 1  # Simulate a curl command execution error
+    }
+
+    curl_opts=("--silent" "--output" "/dev/null")
+    run rotate_root_db_password "vault_token" "vault_addr" "database" "db_name" "${curl_opts[@]}"
+    [ "$status" -ne 0 ]
+    [[ "${lines[0]}" =~ "Curl request failed with status" ]]  # Check for error handling output
+}

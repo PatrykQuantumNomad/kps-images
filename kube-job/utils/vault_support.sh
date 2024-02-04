@@ -185,3 +185,62 @@ create_vault_user() {
         --data "{\"password\":\"${user_password}\",\"token_policies\":\"${policies}\"}" \
         "${vault_addr}/v1/auth/userpass/users/${user_name}"
 }
+
+# Stores data in a KV2 Vault secret engine
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+#   kv_path: KV mount path in Vault
+#   secret_path: Path where the secret will be stored
+#   secret_data: Data to be stored as a JSON string
+store_kv2_secret() {
+    local vault_token=$1
+    local vault_addr=$2
+    local kv_path=$3
+    local secret_path=$4
+    local secret_data=$5
+    shift 5
+    local curl_opts=("$@")
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Store the secret in the KV2 engine
+    local response
+    response=$(curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --header "Content-Type: application/json" \
+        --request POST \
+        --data "${secret_data}" \
+        "${vault_addr}/v1/${kv_path}/data/${secret_path}")
+
+    handle_curl_response $? "$response" || return 1
+}
+
+# Rotate root database password
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+#   db_path: Database path in Vault
+#   db_name: Name of the database connection
+#   Additional arguments will be treated as options for the curl command
+rotate_root_db_password() {
+    local vault_token=$1
+    local vault_addr=$2
+    local db_path=$3
+    local db_name=$4
+    shift 4
+    local curl_opts=("$@")
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Rotate the root password
+    local response
+    response=$(curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --request POST \
+        "${vault_addr}/v1/${db_path}/rotate-root/${db_name}")
+
+    handle_curl_response $? "$response" || return 1
+}
