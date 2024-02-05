@@ -11,15 +11,18 @@ set -eu
 msg=""
 
 # Scan Terraform plan file using Terrascan
-scan_code=$(terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > terrascan_output; echo $?)
+set +e # Disable exiting immediately when a command fails
+terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > terrascan_output
+scan_code=$?
+set -e # Re-enable exiting immediately on failure
 
 # Check if Terrascan found any violations (non-zero exit code)
 if [ "$scan_code" -ne 0 ]; then
-    msg="${msg}##### Terrascan identified IAC policy violations #####"
+    msg="${msg}#### Terrascan identified IAC policy violations ####"
     msg="${msg}\n\n"    
     if [ -f terrascan_output ]; then
         TERRASCAN_RESULTS=$(cat terrascan_output)
-        msg="${msg}#### Terrascan Results:\n$TERRASCAN_RESULTS"
+        msg="${msg}##### Terrascan Results:\n$TERRASCAN_RESULTS"
     else
         msg="${msg}Error: Scan results file not found."       
     fi
