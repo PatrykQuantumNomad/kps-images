@@ -36,11 +36,11 @@ fetch_and_export_secret "tc-tekstack-kps-atlantis-web-password-sm" "latest" "ATL
 fetch_and_export_secret "tc-tekstack-kps-kubert-slack-token-sm" "latest" "ATLANTIS_SLACK_TOKEN" true "$ENV_FILE"
 
 # Python libs with pipx
-CHECKOV_VERSION=3.2.7
+CHECKOV_VERSION=3.2.8
 
 pipx ensurepath
 #Install Checkov
-pipx install checkov==${CHECKOV_VERSION}
+pipx install --force checkov==${CHECKOV_VERSION}
 
 # Test install
 checkov -v

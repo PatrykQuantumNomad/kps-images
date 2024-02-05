@@ -8,22 +8,27 @@
 set -eu
 
 # Scan Terraform plan file using Terrascan
-terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > output
+terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > terrascan_output
 exitcode=$?
 
 # Check if Terrascan found any violations (non-zero exit code)
 if [ "$exitcode" -ne 0 ]; then
-    echo
-    echo '- Terrascan identified IAC policy violations:'
-    echo
-    echo 'Scan Results:'    
-    if [ -f output ]; then
-        cat output
+    msg = "##### Terrascan identified IAC policy violations #####"
+    msg="${msg}\n\n"    
+    if [ -f terrascan_output ]; then
+        TERRASCAN_RESULTS=$(cat terrascan_output)
+        msg="${msg}#### Terrascan Results:\n$TERRASCAN_RESULTS"
     else
-        echo "Error: Scan results file not found."
+        msg="${msg}Error: Scan results file not found."       
     fi
+    msg="${msg}\n"
+else
+    msg="${msg}No IAC policy violations found."
 fi
 
+printf "$msg"
 # Used only for info, exit disabled.
 # Exit with the original exit code from Terrascan
 #exit $exitcode
+
+rm -f terrascan_output
