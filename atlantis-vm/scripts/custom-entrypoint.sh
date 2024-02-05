@@ -35,5 +35,15 @@ fetch_and_export_secret "tc-tekstack-kps-atlantis-web-username-sm" "1" "ATLANTIS
 fetch_and_export_secret "tc-tekstack-kps-atlantis-web-password-sm" "latest" "ATLANTIS_WEB_PASSWORD" false 
 fetch_and_export_secret "tc-tekstack-kps-kubert-slack-token-sm" "latest" "ATLANTIS_SLACK_TOKEN" true "$ENV_FILE"
 
+# Python libs with pipx
+CHECKOV_VERSION=3.2.7
+
+pipx ensurepath
+#Install Checkov
+pipx install checkov==${CHECKOV_VERSION}
+
+# Test install
+checkov -v
+
 # Execute the original entrypoint script with the desired command
 exec docker-entrypoint.sh server

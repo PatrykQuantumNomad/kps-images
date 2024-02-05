@@ -20,7 +20,6 @@ ARG HELM_VERSION=3.14.0
 ARG TERRAGRUNT_VERSION=0.55.0
 ARG TERRASCAN_VERSION=1.18.11
 ARG INFRACOST_VERSION=0.10.32
-ARG CHECKOV_VERSION=3.2.7
 
 USER root
 
@@ -72,13 +71,7 @@ RUN chown -R ${ATLANTIS_UID}:${ATLANTIS_GID} /kubert
 # Switch user
 USER atlantis
 
-# Python libs with pipx
-RUN set -ex && \
-    pipx ensurepath && \
-    #Install Checkov
-    pipx install checkov==${CHECKOV_VERSION}
-
-# Set env var for atlantis user
+# Set env var for atlantis user, gcloud, pipx
 ENV PATH /usr/local/google-cloud-sdk/bin:/home/atlantis/.local/bin:$PATH
 ENV TERM xterm
 
@@ -90,9 +83,7 @@ RUN gcloud --version && \
     terragrunt -version && \
     terrascan version && \
     tfsec --version && \
-    infracost --version && \
-    checkov -v
-
+    infracost --version
 
 RUN terrascan init
 
