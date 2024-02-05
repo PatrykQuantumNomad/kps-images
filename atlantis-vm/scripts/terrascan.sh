@@ -11,8 +11,7 @@ set -eu
 msg=""
 
 # Scan Terraform plan file using Terrascan
-terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > terrascan_output || true
-scan_code=$?
+scan_code=$(terrascan scan -i tfplan --iac-version v1 -f ${SHOWFILE} -l error > terrascan_output; echo $?)
 
 # Check if Terrascan found any violations (non-zero exit code)
 if [ "$scan_code" -ne 0 ]; then
@@ -35,4 +34,3 @@ printf "$msg"
 rm -f terrascan_output
 # Ensure the script exits with 0 status code
 exit 0
-
