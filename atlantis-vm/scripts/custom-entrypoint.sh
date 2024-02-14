@@ -37,7 +37,7 @@ fetch_and_export_secret "tc-tekstack-kps-kubert-slack-token-sm" "latest" "ATLANT
 fetch_and_export_secret "tc-tekstack-kps-openai-api-key-sm" "latest" "OPENAI_API_KEY" true "$ENV_FILE"
 
 # Python libs with pipx
-CHECKOV_VERSION=3.2.8
+CHECKOV_VERSION=3.2.19
 
 pipx ensurepath
 #Install Checkov
