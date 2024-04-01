@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 
 setup() {
-    # Common setup if needed for all tests
-    source ../vault_support.sh
+    # Ensure relative paths are resolved correctly.
+    BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
+    source "$BASE_DIR/../vault_support.sh"
 }
 
 
@@ -207,4 +208,121 @@ validate_vault_config() {
     run rotate_root_db_password "vault_token" "vault_addr" "database" "db_name" "${curl_opts[@]}"
     [ "$status" -ne 0 ]
     [[ "${lines[0]}" =~ "Curl request failed with status" ]]  # Check for error handling output
+}
+
+@test "read_kv2_secret with valid data" {
+    # Mocking curl
+    curl() {
+        # Simulate a successful response with a secret value
+        echo "{\"data\": {\"data\": {\"key\": \"value\"}, \"metadata\": {\"version\": 1}}}"
+    }
+
+    curl_opts=("--location" "--fail" "-vvv")
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]
+
+    run jq --argjson expected '{"key": "value"}' -e '. == $expected' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "read_kv2_secret with specific version" {
+    # Mocking curl to return a specific version of a secret
+    curl() {
+        # Check if the correct version query parameter is used
+        if [[ "$*" == *"version=2"* ]]; then
+            echo "{\"data\": {\"data\": {\"key\": \"value_v2\"}, \"metadata\": {\"version\": 2}}}"
+        else
+            echo "{\"errors\": [\"Version not specified\"]}"
+            return 1
+        fi
+    }
+
+    # Specify version 2 for the secret
+    version="2"
+    curl_opts=("--location" "--fail" "-vvv")
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$version" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]
+    
+    run jq --argjson expected '{"key": "value_v2"}' -e '. == $expected' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "read_kv2_secret with valid data and metadata" {
+    # Mocking curl to return a sample response
+    curl() {
+        echo '{
+          "data": {
+            "data": {
+              "foo": "bar"
+            },
+            "metadata": {
+              "created_time": "2018-03-22T02:24:06.945319214Z",
+              "custom_metadata": {
+                "owner": "jdoe",
+                "mission_critical": "false"
+              },
+              "deletion_time": "",
+              "destroyed": false,
+              "version": 2
+            }
+          }
+        }'
+    }
+
+    curl_opts=("--location" "--fail" "-vvv")
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]
+    
+    run jq --argjson expected '{"foo": "bar"}' -e '. == $expected' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "read_kv2_secret with specific version and metadata" {
+    # Mocking curl to return a specific version of a secret
+    curl() {
+        # Include version in the response to simulate fetching a specific version
+        if [[ "$*" == *"version=2"* ]]; then
+            echo '{
+              "data": {
+                "data": {
+                  "foo": "bar_v2"
+                },
+                "metadata": {
+                  "created_time": "2018-03-22T02:24:06.945319214Z",
+                  "custom_metadata": {
+                    "owner": "jdoe",
+                    "mission_critical": "true"
+                  },
+                  "deletion_time": "",
+                  "destroyed": false,
+                  "version": 2
+                }
+              }
+            }'
+        else
+            echo "{\"errors\": [\"Version not specified\"]}"
+            return 1
+        fi
+    }
+
+    version="2"
+    curl_opts=("--location" "--fail" "-vvv")
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$version" "${curl_opts[@]}"
+    [ "$status" -eq 0 ]
+
+    run jq --argjson expected '{"foo": "bar_v2"}' -e '. == $expected' <<< "${output}"
+    [ "$status" -eq 0 ]
+}
+
+@test "read_kv2_secret with non-existing secret" {
+    # Mocking curl to simulate an error response
+    curl() {
+        echo "{\"errors\": [\"Secret not found\"]}"
+        return 1  # Simulate a curl command execution error
+    }
+
+    curl_opts=("--location" "--fail" "-vvv")
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "non_existing_secret_path" "${curl_opts[@]}"
+    [ "$status" -ne 0 ]
+    [[ "${lines[0]}" =~ "Secret not found" ]]  # Check for the simulated error response
 }

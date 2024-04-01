@@ -48,3 +48,4 @@ Thumbs.db
 *.mov
 *.wmv
 
+kube-job/utils/coverage

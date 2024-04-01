@@ -244,3 +244,51 @@ rotate_root_db_password() {
 
     handle_curl_response $? "$response" || return 1
 }
+
+# Reads data from a KV2 Vault secret engine, with optional version parameter
+# Args:
+#   vault_token: Token for Vault authentication
+#   vault_addr: Vault server address
+#   kv_path: KV mount path in Vault
+#   secret_path: Path where the secret is stored
+#   version: (optional) Version of the secret to retrieve
+read_kv2_secret() {
+    local vault_token=$1
+    local vault_addr=$2
+    local kv_path=$3
+    local secret_path=$4
+    local version="" # Initialize version as an empty string
+
+    # Check if the fifth argument is present
+    if [[ $# -ge 5 ]]; then
+        version=$5
+    fi
+
+    # Only shift arguments if version is provided, otherwise assume extra arguments are for curl options
+    if [[ -n "$version" ]]; then
+        shift 5
+    else
+        shift 4
+    fi
+    local curl_opts=("$@")
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Construct the URL with optional version query parameter
+    local url="${vault_addr}/v1/${kv_path}/data/${secret_path}"
+    if [[ -n "$version" && "$version" != "0" ]]; then
+        url="${url}?version=${version}"
+    fi
+
+    # Read the secret from the KV2 engine
+    local response
+    response=$(curl "${curl_opts[@]}" \
+        --header "X-Vault-Token: ${vault_token}" \
+        --request GET \
+        "$url")
+
+    handle_curl_response $? "$response" || return 1
+    
+    echo "$response" | jq '.data.data'
+}

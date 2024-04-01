@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 
 setup() {
-    # Common setup if needed for all tests
-    source ../secret_manager.sh
+    # Ensure relative paths are resolved correctly.
+    BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
+    source "$BASE_DIR/../secret_manager.sh"
 }
 
 

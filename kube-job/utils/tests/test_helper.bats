@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 
 setup() {
-    # Common setup if needed for all tests
-    source ../helper.sh
+    # Ensure relative paths are resolved correctly.
+    BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
+    source "$BASE_DIR/../helper.sh"
 }
 
 @test "check_command should succeed for existing commands" { 
