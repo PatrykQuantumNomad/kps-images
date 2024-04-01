@@ -1,15 +1,35 @@
 #!/usr/bin/env bats
 
+load '../lib/bats-support/load'
+load '../lib/bats-assert/load'
+
 setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../vault_support.sh"
 }
 
-
 # Mocking validate_vault_config
 validate_vault_config() {
     return 0  # Assume validation always succeeds in these tests
+}
+
+@test "validate_vault_config failure and log output" {
+    vault_token=""
+    vault_addr=""
+
+    run validate_vault_config   
+    assert_failure
+        
+    assert_output --partial "Vault token or address is not set."
+}
+
+@test "validate_vault_config success" {
+    vault_token="dummy"
+    vault_addr="dummy"
+
+    run validate_vault_config   
+    assert_success
 }
 
 @test "convert_hcl_to_json with existing file" {
@@ -44,13 +64,31 @@ validate_vault_config() {
         echo "{\"policy\" : \"mocked_policy_data\"}"
     }
 
+    # Mock curl to capture its arguments without executing
     curl() {
-        echo "curl $*"
+        echo "{\"success\": true}"
     }
 
     curl_opts=("--location" "--fail" "-vvv")
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]    
+
+    assert_success
+}
+
+@test "create_policy for password policy type" {
+    convert_hcl_to_json() {
+        echo "{\"policy\" : \"mocked_policy_data\"}"
+    }
+
+    # Mock curl to capture its arguments without executing
+    curl() {
+        echo "{\"success\": true}"
+    }
+
+    curl_opts=("--location" "--fail" "-vvv")
+    run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "password" "${curl_opts[@]}"
+    
+    assert_success
 }
 
 @test "create_policy with invalid policy type" {
@@ -218,7 +256,7 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "${curl_opts[@]}"
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "-" "${curl_opts[@]}"
     [ "$status" -eq 0 ]
 
     run jq --argjson expected '{"key": "value"}' -e '. == $expected' <<< "${output}"
@@ -270,7 +308,7 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "${curl_opts[@]}"
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "-" "${curl_opts[@]}"
     [ "$status" -eq 0 ]
     
     run jq --argjson expected '{"foo": "bar"}' -e '. == $expected' <<< "${output}"
@@ -322,7 +360,15 @@ validate_vault_config() {
     }
 
     curl_opts=("--location" "--fail" "-vvv")
-    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "non_existing_secret_path" "${curl_opts[@]}"
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "non_existing_secret_path" "-" "${curl_opts[@]}"
     [ "$status" -ne 0 ]
     [[ "${lines[0]}" =~ "Secret not found" ]]  # Check for the simulated error response
+}
+
+@test "read_kv2_secret with invalid version format" {
+    # Since the validation happens before the curl command, mocking curl is not necessary
+    run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "invalid_version" "${curl_opts[@]}"
+    
+    assert_failure
+    assert_output --regexp "Error: version must be a positive integer or '-'"
 }

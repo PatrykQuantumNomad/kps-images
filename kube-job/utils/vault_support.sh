@@ -245,50 +245,59 @@ rotate_root_db_password() {
     handle_curl_response $? "$response" || return 1
 }
 
-# Reads data from a KV2 Vault secret engine, with optional version parameter
+# Reads data from a KV2 Vault secret engine, with optional version parameter. If a specific
+# version is not required, use "-" to fetch the latest version of the secret.
 # Args:
-#   vault_token: Token for Vault authentication
-#   vault_addr: Vault server address
-#   kv_path: KV mount path in Vault
-#   secret_path: Path where the secret is stored
-#   version: (optional) Version of the secret to retrieve
+#   vault_token: Token for Vault authentication.
+#   vault_addr: Vault server address.
+#   kv_path: KV mount path in Vault.
+#   secret_path: Path where the secret is stored.
+#   version: (optional) Specifies the version of the secret to retrieve. Use "-" to indicate
+#            that the latest version should be returned. If a specific version is required,
+#            provide the version number as an argument.
+# Additional arguments after these five are treated as curl options for making the HTTP request.
 read_kv2_secret() {
     local vault_token=$1
     local vault_addr=$2
     local kv_path=$3
     local secret_path=$4
-    local version="" # Initialize version as an empty string
+    local version=$5  # The version can be a specific version number or "-" for the latest version.
+    shift 5
+    local curl_opts=("$@") # Store any additional arguments as curl options.
 
-    # Check if the fifth argument is present
-    if [[ $# -ge 5 ]]; then
-        version=$5
+    # Validate the version argument: it must be "-" or a positive integer.
+    if [[ ! "$version" =~ ^[0-9]+$ ]] && [[ "$version" != "-" ]]; then
+        echo "Error: version must be a positive integer or '-'" >&2
+        return 1
     fi
 
-    # Only shift arguments if version is provided, otherwise assume extra arguments are for curl options
-    if [[ -n "$version" ]]; then
-        shift 5
-    else
-        shift 4
+    # Check if the version argument is "-", which is used to fetch the latest version.
+    # If so, reset the version variable to an empty string to omit the version parameter in the URL.
+    if [[ "$version" == "-" ]]; then
+        version=""
     fi
-    local curl_opts=("$@")
 
     # Validate Vault configuration
     validate_vault_config || return 1
 
-    # Construct the URL with optional version query parameter
+    # Construct the URL for accessing the secret. Include the version query parameter only
+    # if a specific version is requested.
     local url="${vault_addr}/v1/${kv_path}/data/${secret_path}"
     if [[ -n "$version" && "$version" != "0" ]]; then
         url="${url}?version=${version}"
     fi
 
-    # Read the secret from the KV2 engine
+    # Use curl to send an HTTP GET request to the Vault server to read the secret.
+    # Pass along any specified curl options.
     local response
     response=$(curl "${curl_opts[@]}" \
         --header "X-Vault-Token: ${vault_token}" \
         --request GET \
         "$url")
 
+    # Handle the response from curl. Check for success and process or report errors as necessary.
     handle_curl_response $? "$response" || return 1
     
+    # If the request was successful, parse the response to extract the secret data using jq.
     echo "$response" | jq '.data.data'
 }
