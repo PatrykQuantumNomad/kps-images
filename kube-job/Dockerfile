@@ -21,6 +21,16 @@ RUN apk update && apk upgrade \
     tini=0.19.0-r2 \
     && rm -rf /var/cache/apk/*
 
+# Specify the Linkerd-await version
+ARG LINKERD_AWAIT_VERSION=v0.2.8
+
+# Define an argument for architecture with a default value
+ARG ARCH=amd64
+
+# Download the appropriate version of linkerd-await based on architecture
+RUN curl -sSLo /usr/local/bin/linkerd-await "https://github.com/linkerd/linkerd-await/releases/download/release%2F${LINKERD_AWAIT_VERSION}/linkerd-await-${LINKERD_AWAIT_VERSION}-${ARCH}" && \
+    chmod +x /usr/local/bin/linkerd-await
+
 # Add a user for running Kubernetes jobs
 RUN adduser --disabled-password --uid 10000 kubejob
 
