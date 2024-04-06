@@ -30,7 +30,7 @@ get_access_token() {
     validate_input "$kc_username" "Username"
     validate_input "$kc_password" "Password"
     
-    echo "Retrieving Access Token for realm $kc_realm..."
+    echo "Retrieving Access Token for realm $kc_realm..." >&2
     local response=$(curl --silent --fail --location --request POST \
         --header "Content-Type: application/x-www-form-urlencoded" \
         --data-urlencode "client_id=admin-cli" \
@@ -61,7 +61,7 @@ create_keycloak_client() {
     validate_input "$access_token" "Access token"
     validate_input "$client_config" "Client configuration"
 
-    echo "Creating Keycloak client..."
+    echo "Creating Keycloak client..." >&2
     if ! curl --silent --fail --location --request POST \
         "${kc_addr}/admin/realms/${kc_realm}/clients" \
         --header 'Content-Type: application/json' \
@@ -79,7 +79,7 @@ get_client_id() {
     local access_token="$3"
     local client_id="$4" # This is the clientId (name), not the Keycloak internal ID
 
-    echo "Retrieving Keycloak client ID for client: $client_id"
+    echo "Retrieving Keycloak client ID for client: $client_id" >&2
     CLIENT_ID=$(curl \
         --silent \
         --fail \
@@ -105,7 +105,7 @@ get_service_account_user_id() {
     local access_token="$3"
     local client_id="$4" # This is the Keycloak internal ID of the client
 
-    echo "Retrieving service account user ID for client ID: $client_id"
+    echo "Retrieving service account user ID for client ID: $client_id" >&2
     SERVICE_ACCOUNT_ID=$(curl \
         --silent \
         --fail \
@@ -144,7 +144,7 @@ assign_admin_role() {
     fi
 
     # Assign role
-    echo "Assigning admin role to service account ID: $service_account_id"
+    echo "Assigning admin role to service account ID: $service_account_id" >&2
     curl \
         --silent \
         --fail \
@@ -163,7 +163,7 @@ get_client_secret() {
     local access_token="$3"
     local client_id="$4" # This is the Keycloak internal ID of the client
 
-    echo "Retrieving client secret for client ID: $client_id"
+    echo "Retrieving client secret for client ID: $client_id" >&2
     CLIENT_SECRET=$(curl \
         --silent \
         --fail \
