@@ -22,6 +22,8 @@ check_command() {
 log() {
     local known_levels=("INFO" "ERROR" "WARN" "DEBUG")
     local level="INFO"  # Default log level
+    local timestamp=$(date +"%Y-%m-%d %T")
+    local in_test_mode="${LOG_TEST_MODE:-false}"
 
     # Check if the first argument is a known log level
     for lvl in "${known_levels[@]}"; do
@@ -31,8 +33,15 @@ log() {
             break
         fi
     done
+
+    # Modify behavior if in test mode
+    if [[ "$in_test_mode" == "true" ]]; then
+        # Omit the timestamp entirely
+        echo "[$level]: $*"
+        return
+    fi
     
-    echo "$(date +"%Y-%m-%d %T") [$level]: $*"
+    echo "$timestamp [$level]: $*"
 }
 
 # Error Handling

@@ -8,8 +8,12 @@ COVERAGE_DIR := coverage
 LIB_DIR := lib
 
 # Test file to run, use like this: make tests TEST_FILE=tests/test_specific.bats
-# If not specified, runs all tests.
+# If not specified, runs all tests in the TESTS_DIR.
 TEST_FILE ?= $(TESTS_DIR)
+
+# Pattern to filter tests, use like this: make tests TEST_PATTERN="specific test"
+# Leave empty to run all tests within the TEST_FILE or TESTS_DIR.
+TEST_PATTERN ?=
 
 # Image name
 DOCKER_IMAGE_NAME ?= my_kcov
@@ -52,7 +56,11 @@ build-docker: ## Build kcov container with additional tools
 # Target for running tests
 .PHONY: tests
 tests: ## Run bats and tests
-	$(Q)$(BATS) $(TEST_FILE)
+	$(Q)if [ -z "$(TEST_PATTERN)" ]; then \
+        $(BATS) $(TEST_FILE); \
+    else \
+        $(BATS) -f "$(TEST_PATTERN)" $(TEST_FILE); \
+    fi
 
 # Target for running tests with kcov
 .PHONY: coverage

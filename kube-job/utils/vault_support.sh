@@ -48,18 +48,24 @@ handle_curl_response() {
 
     # Check for error in the response or non-zero exit status
     if [[ $status -ne 0 ]] || echo "$response" | grep -q "error"; then
-        log "Curl request failed with status $status: $response"
+        log ERROR "Curl request failed with status $status: $response"
         return 1
     fi
+
+    # Explicitly signal success
+    return 0
 }
 
 # Validates the Vault configuration
 # Checks if VAULT_TOKEN and VAULT_ADDR are set
 validate_vault_config() {
     if [[ -z "${vault_token}" ]] || [[ -z "${vault_addr}" ]]; then
-        log "Vault token or address is not set."
+        log ERROR "Vault token or address is not set."
         return 1
     fi
+
+    # Explicitly signal success
+    return 0
 }
 
 # Creates a policy in a Vault server
@@ -88,7 +94,7 @@ create_policy() {
     elif [ "$policy_type" == "password" ]; then
         url_path="/v1/sys/policies/password/${policy_name}"
     else
-        log "Invalid policy type: $policy_type"
+        log ERROR "Invalid policy type: $policy_type"
         return 1
     fi
 
@@ -100,7 +106,10 @@ create_policy() {
         --data "$(convert_hcl_to_json "${policy_file}")" \
         "${vault_addr}${url_path}")
 
-    handle_curl_response $? "$response" || return 1
+    local curl_status=$?  # Capture the exit status of curl immediately
+ 
+    handle_curl_response $curl_status "$response"
+    return $?  # Return the exit status of handle_curl_response
 }
 
 # Generates a password using a specified policy in Vault
@@ -148,7 +157,7 @@ enable_userpass_auth() {
 
     # Enable 'userpass' authentication if not already enabled
     if [[ "$enable_flag" == "true" ]]; then
-        log "Userpass already enabled."
+        log ERROR "Userpass already enabled."
     else
         log "Enabling userpass authentication in Vault"
         curl "${curl_opts[@]}" \
@@ -214,7 +223,9 @@ store_kv2_secret() {
         --data "${secret_data}" \
         "${vault_addr}/v1/${kv_path}/data/${secret_path}")
 
-    handle_curl_response $? "$response" || return 1
+    local curl_status=$?  # Capture the exit status of curl immediately
+    handle_curl_response $curl_status "$response"
+    return $?  # Return the exit status of handle_curl_response
 }
 
 # Rotate root database password
@@ -242,7 +253,9 @@ rotate_root_db_password() {
         --request POST \
         "${vault_addr}/v1/${db_path}/rotate-root/${db_name}")
 
-    handle_curl_response $? "$response" || return 1
+    local curl_status=$?  # Capture the exit status of curl immediately
+    handle_curl_response $curl_status "$response"
+    return $?  # Return the exit status of handle_curl_response
 }
 
 # Reads data from a KV2 Vault secret engine, with optional version parameter. If a specific
@@ -267,7 +280,7 @@ read_kv2_secret() {
 
     # Validate the version argument: it must be "-" or a positive integer.
     if [[ ! "$version" =~ ^[0-9]+$ ]] && [[ "$version" != "-" ]]; then
-        echo "Error: version must be a positive integer or '-'" >&2
+        log ERROR "Error: version must be a positive integer or '-'" >&2
         return 1
     fi
 

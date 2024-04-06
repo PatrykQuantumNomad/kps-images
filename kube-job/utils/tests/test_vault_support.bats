@@ -4,9 +4,15 @@ load '../lib/bats-support/load'
 load '../lib/bats-assert/load'
 
 setup() {
+    export LOG_TEST_MODE=true
+    
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../vault_support.sh"
+}
+
+teardown() {
+    unset LOG_TEST_MODE
 }
 
 # Mocking validate_vault_config
@@ -67,12 +73,14 @@ validate_vault_config() {
     # Mock curl to capture its arguments without executing
     curl() {
         echo "{\"success\": true}"
+        return 0
     }
 
-    curl_opts=("--location" "--fail" "-vvv")
+    local curl_opts=("--location" "--fail" "-vvv")
+    
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" "${curl_opts[@]}"
 
-    assert_success
+    assert_success        
 }
 
 @test "create_policy for password policy type" {
@@ -95,7 +103,7 @@ validate_vault_config() {
     curl_opts=("--location" "--fail" "-vvv")
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" "${curl_opts[@]}"
     [ "$status" -ne 0 ]
-    [[ "${lines[0]}" =~ \[INFO\]:\ Invalid\ policy\ type:\ invalid_type ]]
+    [[ "${lines[0]}" =~ \[ERROR\]:\ Invalid\ policy\ type:\ invalid_type ]]
 }
 
 @test "validate curl_opts in create_policy" {

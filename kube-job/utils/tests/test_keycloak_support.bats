@@ -4,9 +4,15 @@ load '../lib/bats-support/load'
 load '../lib/bats-assert/load'
 
 setup() {
+    export LOG_TEST_MODE=true
+
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../keycloak_support.sh"
+}
+
+teardown() {
+    unset LOG_TEST_MODE
 }
 
 @test "validate_input should fail for empty input" {
@@ -23,7 +29,7 @@ setup() {
     run get_access_token "mock_address" "mock_realm" "mock_user" "mock_pass"
     [ "$status" -eq 0 ]
     expected_output=$(cat <<EOF
-Retrieving Access Token for realm mock_realm...
+[INFO]: Retrieving Access Token for realm mock_realm...
 test_token
 EOF
 )
@@ -72,7 +78,7 @@ EOF
     }
     run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{}'
     [ "$status" -eq 0 ]
-    assert_output "Creating Keycloak client..."
+    assert_output "[INFO]: Creating Keycloak client..."
 }
 
 @test "create_keycloak_client should handle failure gracefully" {
@@ -105,7 +111,7 @@ EOF
     }
     run get_client_id "mock_address" "mock_realm" "valid_token" "test_client"
     [ "$status" -eq 0 ]
-    assert_output "Retrieving Keycloak client ID for client: test_client
+    assert_output "[INFO]: Retrieving Keycloak client ID for client: test_client
 test_id"
 }
 
@@ -116,8 +122,8 @@ test_id"
     }
     run get_client_id "mock_address" "mock_realm" "valid_token" "test_client"
     [ "$status" -eq 1 ]
-    assert_output --partial "Retrieving Keycloak client ID for client: test_client
-Error: Client ID for client 'test_client' could not be retrieved."
+    assert_output --partial "[INFO]: Retrieving Keycloak client ID for client: test_client
+[ERROR]: Error: Client ID for client 'test_client' could not be retrieved."
 }
 
 @test "get_service_account_user_id should return a service account user ID on success" {
@@ -127,7 +133,7 @@ Error: Client ID for client 'test_client' could not be retrieved."
     }
     run get_service_account_user_id "mock_address" "mock_realm" "valid_token" "client_id"
     [ "$status" -eq 0 ]
-    assert_output "Retrieving service account user ID for client ID: client_id
+    assert_output "[INFO]: Retrieving service account user ID for client ID: client_id
 service_account_id"
 }
 
@@ -140,7 +146,7 @@ service_account_id"
     }
     run assign_admin_role "mock_address" "mock_realm" "valid_token" "service_account_id"
     [ "$status" -eq 0 ]
-    assert_output "Assigning admin role to service account ID: service_account_id"
+    assert_output "[INFO]: Assigning admin role to service account ID: service_account_id"
 }
 
 @test "assign_admin_role should handle failure gracefully" {
@@ -179,6 +185,6 @@ service_account_id"
     }
     run get_client_secret "mock_address" "mock_realm" "valid_token" "client_id"
     [ "$status" -eq 0 ]
-    assert_output "Retrieving client secret for client ID: client_id
+    assert_output "[INFO]: Retrieving client secret for client ID: client_id
 client_secret"
 }

@@ -7,12 +7,16 @@
 # Bash safeties: exit on error, no unset variables, pipelines can't hide errors
 set -o errexit -o nounset -o pipefail
 
+# Get the directory of the current script
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+source "$DIR/helper.sh"
+
 # Validates necessary input is not empty
 validate_input() {
     local input="$1"
     local input_name="$2"
     if [[ -z "$input" ]]; then
-        echo "Error: $input_name is required and cannot be empty." >&2
+        log ERROR "Error: $input_name is required and cannot be empty." >&2
         exit 1
     fi
 }
@@ -30,7 +34,7 @@ get_access_token() {
     validate_input "$kc_username" "Username"
     validate_input "$kc_password" "Password"
     
-    echo "Retrieving Access Token for realm $kc_realm..." >&2
+    log "Retrieving Access Token for realm $kc_realm..."
     local response=$(curl --silent --fail --location --request POST \
         --header "Content-Type: application/x-www-form-urlencoded" \
         --data-urlencode "client_id=admin-cli" \
@@ -43,7 +47,7 @@ get_access_token() {
         ACCESS_TOKEN=$(echo "$response" | jq -r ".access_token")
         echo "$ACCESS_TOKEN"
     else
-        echo "Error retrieving access token" >&2
+        log ERROR "Error retrieving access token" 
         exit 1
     fi
 }
@@ -61,13 +65,13 @@ create_keycloak_client() {
     validate_input "$access_token" "Access token"
     validate_input "$client_config" "Client configuration"
 
-    echo "Creating Keycloak client..." >&2
+    log "Creating Keycloak client..."
     if ! curl --silent --fail --location --request POST \
         "${kc_addr}/admin/realms/${kc_realm}/clients" \
         --header 'Content-Type: application/json' \
         --header "Authorization: Bearer $access_token" \
         --data-raw "$client_config"; then
-        echo "Error creating Keycloak client" >&2
+        log ERROR "Error creating Keycloak client"
         exit 1
     fi
 }
@@ -79,7 +83,7 @@ get_client_id() {
     local access_token="$3"
     local client_id="$4" # This is the clientId (name), not the Keycloak internal ID
 
-    echo "Retrieving Keycloak client ID for client: $client_id" >&2
+    log "Retrieving Keycloak client ID for client: $client_id"
     CLIENT_ID=$(curl \
         --silent \
         --fail \
@@ -91,7 +95,7 @@ get_client_id() {
         | jq -r ".[] | select(.clientId == \"${client_id}\") | .id")
 
     if [[ -z "$CLIENT_ID" ]]; then
-        echo "Error: Client ID for client '$client_id' could not be retrieved." >&2
+        log ERROR "Error: Client ID for client '$client_id' could not be retrieved."
         exit 1
     fi
 
@@ -105,7 +109,7 @@ get_service_account_user_id() {
     local access_token="$3"
     local client_id="$4" # This is the Keycloak internal ID of the client
 
-    echo "Retrieving service account user ID for client ID: $client_id" >&2
+    log "Retrieving service account user ID for client ID: $client_id"
     SERVICE_ACCOUNT_ID=$(curl \
         --silent \
         --fail \
@@ -139,12 +143,12 @@ assign_admin_role() {
 
     # Check if the admin role was successfully retrieved
     if [[ -z "$ADMIN_ROLE" ]] || [[ "$ADMIN_ROLE" == "null" ]]; then
-        echo "Error: 'admin' role does not exist." >&2
+        log ERROR "Error: 'admin' role does not exist."
         return 1
     fi
 
     # Assign role
-    echo "Assigning admin role to service account ID: $service_account_id" >&2
+    log "Assigning admin role to service account ID: $service_account_id"
     curl \
         --silent \
         --fail \
@@ -163,7 +167,7 @@ get_client_secret() {
     local access_token="$3"
     local client_id="$4" # This is the Keycloak internal ID of the client
 
-    echo "Retrieving client secret for client ID: $client_id" >&2
+    log "Retrieving client secret for client ID: $client_id"
     CLIENT_SECRET=$(curl \
         --silent \
         --fail \
