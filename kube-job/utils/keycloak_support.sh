@@ -16,7 +16,7 @@ validate_input() {
     local input="$1"
     local input_name="$2"
     if [[ -z "$input" ]]; then
-        log ERROR "Error: $input_name is required and cannot be empty." >&2
+        log ERROR "Error: $input_name is required and cannot be empty."
         exit 1
     fi
 }
@@ -44,8 +44,8 @@ get_access_token() {
         "${kc_addr}/realms/${kc_realm}/protocol/openid-connect/token")
 
     if echo "$response" | jq -e .access_token >/dev/null 2>&1; then
-        ACCESS_TOKEN=$(echo "$response" | jq -r ".access_token")
-        echo "$ACCESS_TOKEN"
+        # Extract and echo the access token to stdout
+        echo "$response" | jq -r ".access_token"
     else
         log ERROR "Error retrieving access token" 
         exit 1
@@ -95,7 +95,7 @@ get_client_id() {
         | jq -r ".[] | select(.clientId == \"${client_id}\") | .id")
 
     if [[ -z "$CLIENT_ID" ]]; then
-        log ERROR "Error: Client ID for client '$client_id' could not be retrieved."
+        log ERROR "Error: Client ID for client $client_id could not be retrieved."
         exit 1
     fi
 
@@ -143,7 +143,7 @@ assign_admin_role() {
 
     # Check if the admin role was successfully retrieved
     if [[ -z "$ADMIN_ROLE" ]] || [[ "$ADMIN_ROLE" == "null" ]]; then
-        log ERROR "Error: 'admin' role does not exist."
+        log ERROR "Error: admin role does not exist."
         return 1
     fi
 

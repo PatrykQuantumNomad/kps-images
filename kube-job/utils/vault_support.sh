@@ -280,7 +280,7 @@ read_kv2_secret() {
 
     # Validate the version argument: it must be "-" or a positive integer.
     if [[ ! "$version" =~ ^[0-9]+$ ]] && [[ "$version" != "-" ]]; then
-        log ERROR "Error: version must be a positive integer or '-'" >&2
+        log ERROR "Error: version must be a positive integer or -"
         return 1
     fi
 

@@ -24,24 +24,33 @@ log() {
     local level="INFO"  # Default log level
     local timestamp=$(date +"%Y-%m-%d %T")
     local in_test_mode="${LOG_TEST_MODE:-false}"
+    local msg_output
 
     # Check if the first argument is a known log level
     for lvl in "${known_levels[@]}"; do
         if [[ $1 == "$lvl" ]]; then
             level=$1
-            shift
+            shift # Remove the first argument, so $2 becomes $1, etc.
             break
         fi
     done
 
+    # Determine output destination based on log level
+    if [[ "$level" == "ERROR" ]]; then
+        msg_output=">&2"
+    else
+        msg_output=">&1"
+    fi
+
     # Modify behavior if in test mode
     if [[ "$in_test_mode" == "true" ]]; then
         # Omit the timestamp entirely
-        echo "[$level]: $*"
+        eval echo "[$level]: $*" $msg_output
         return
     fi
     
-    echo "$timestamp [$level]: $*"
+    # Use eval to handle redirection properly
+    eval echo "\"$timestamp [$level]: $*\"" $msg_output    
 }
 
 # Error Handling

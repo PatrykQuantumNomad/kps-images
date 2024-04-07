@@ -45,7 +45,7 @@ validate_vault_config() {
 
     # Run the function with the temporary file
     run convert_hcl_to_json "$temp_hcl_file"
-    [ "$status" -eq 0 ]
+    assert_success
     echo "Test ${lines[0]}"
     [ "${lines[0]}" = "{\"policy\" : \"path \\\"test\\\"\n{\n capabilities = [\\\"read\\\"]\n}\"}" ]
 
@@ -58,7 +58,7 @@ validate_vault_config() {
     local non_existing_file="/path/to/nonexistent.hcl"
 
     run convert_hcl_to_json "$non_existing_file"
-    [ "$status" -ne 0 ]
+    assert_failure
 
     # Use a regex to match the expected output format
     [[ "${lines[0]}" =~ \[INFO\]:\ HCL\ file\ not\ found:\ $non_existing_file ]]
@@ -102,7 +102,7 @@ validate_vault_config() {
 @test "create_policy with invalid policy type" {
     curl_opts=("--location" "--fail" "-vvv")
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" "${curl_opts[@]}"
-    [ "$status" -ne 0 ]
+    assert_failure
     [[ "${lines[0]}" =~ \[ERROR\]:\ Invalid\ policy\ type:\ invalid_type ]]
 }
 
@@ -121,7 +121,7 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "admin" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
 
     # Read the contents of the temporary file into a variable
     local captured_curl_args
@@ -142,7 +142,7 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run generate_password "vault_token" "vault_addr" "policy_name" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]    
+    assert_success    
     [ "${lines[0]}" = "mocked_password_for_policy_name" ]
 }
 
@@ -154,7 +154,7 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run enable_userpass_auth "vault_token" "vault_addr" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
     
     # Mocking curl for an already enabled userpass
     curl() {
@@ -162,7 +162,7 @@ validate_vault_config() {
     }
 
     run enable_userpass_auth "vault_token" "vault_addr" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]    
+    assert_success    
 }
 
 @test "create_vault_user with valid data" {
@@ -173,7 +173,7 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "create_vault_user with invalid data" {
@@ -184,7 +184,7 @@ validate_vault_config() {
     }
 
     run create_vault_user "vault_token" "vault_addr" "user_name" "user_password" "policy_name"
-    [ "$status" -ne 0 ]
+    assert_failure
 }
 
 @test "store_kv2_secret with valid data" {
@@ -196,7 +196,7 @@ validate_vault_config() {
     secret_data='{"key":"value"}'
     curl_opts=("--location" "--fail" "-vvv")
     run store_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$secret_data" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "store_kv2_secret with invalid data" {
@@ -209,7 +209,7 @@ validate_vault_config() {
     secret_data='{"key":"value"}'
     curl_opts=("--location" "--fail" "-vvv")
     run store_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$secret_data" "${curl_opts[@]}"
-    [ "$status" -ne 0 ]
+    assert_failure
     # The error message check depends on how handle_curl_response() is implemented
     [[ "${lines[0]}" =~ "Curl request failed" ]]
 }
@@ -238,7 +238,7 @@ validate_vault_config() {
 
     curl_opts=("--silent" "--output" "/dev/null")
     run rotate_root_db_password "vault_token" "vault_addr" "database" "db_name" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]    
+    assert_success    
 }
 
 @test "rotate_root_db_password with curl error" {
@@ -252,7 +252,7 @@ validate_vault_config() {
 
     curl_opts=("--silent" "--output" "/dev/null")
     run rotate_root_db_password "vault_token" "vault_addr" "database" "db_name" "${curl_opts[@]}"
-    [ "$status" -ne 0 ]
+    assert_failure
     [[ "${lines[0]}" =~ "Curl request failed with status" ]]  # Check for error handling output
 }
 
@@ -265,10 +265,10 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "-" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
 
     run jq --argjson expected '{"key": "value"}' -e '. == $expected' <<< "${output}"
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "read_kv2_secret with specific version" {
@@ -287,10 +287,10 @@ validate_vault_config() {
     version="2"
     curl_opts=("--location" "--fail" "-vvv")
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$version" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
     
     run jq --argjson expected '{"key": "value_v2"}' -e '. == $expected' <<< "${output}"
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "read_kv2_secret with valid data and metadata" {
@@ -317,10 +317,10 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "-" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
     
     run jq --argjson expected '{"foo": "bar"}' -e '. == $expected' <<< "${output}"
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "read_kv2_secret with specific version and metadata" {
@@ -354,10 +354,10 @@ validate_vault_config() {
     version="2"
     curl_opts=("--location" "--fail" "-vvv")
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$version" "${curl_opts[@]}"
-    [ "$status" -eq 0 ]
+    assert_success
 
     run jq --argjson expected '{"foo": "bar_v2"}' -e '. == $expected' <<< "${output}"
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "read_kv2_secret with non-existing secret" {
@@ -369,7 +369,7 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "non_existing_secret_path" "-" "${curl_opts[@]}"
-    [ "$status" -ne 0 ]
+    assert_failure
     [[ "${lines[0]}" =~ "Secret not found" ]]  # Check for the simulated error response
 }
 
@@ -378,5 +378,5 @@ validate_vault_config() {
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "invalid_version" "${curl_opts[@]}"
     
     assert_failure
-    assert_output --regexp "Error: version must be a positive integer or '-'"
+    assert_output --partial "[ERROR]: Error: version must be a positive integer or -"
 }

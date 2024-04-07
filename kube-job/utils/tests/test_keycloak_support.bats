@@ -27,7 +27,7 @@ teardown() {
         echo '{"access_token":"test_token"}'
     }    
     run get_access_token "mock_address" "mock_realm" "mock_user" "mock_pass"
-    [ "$status" -eq 0 ]
+    assert_success
     expected_output=$(cat <<EOF
 [INFO]: Retrieving Access Token for realm mock_realm...
 test_token
@@ -77,7 +77,7 @@ EOF
         return 0 # Success
     }
     run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{}'
-    [ "$status" -eq 0 ]
+    assert_success
     assert_output "[INFO]: Creating Keycloak client..."
 }
 
@@ -97,7 +97,7 @@ EOF
     }
     run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{}'
     [ "$status" -eq 1 ]
-    assert_output --partial "Error creating Keycloak client"
+    assert_output --partial "[ERROR]: Error creating Keycloak client"
 }
 
 @test "get_client_id should return a client ID on success" {
@@ -110,7 +110,7 @@ EOF
         echo "test_id"
     }
     run get_client_id "mock_address" "mock_realm" "valid_token" "test_client"
-    [ "$status" -eq 0 ]
+    assert_success
     assert_output "[INFO]: Retrieving Keycloak client ID for client: test_client
 test_id"
 }
@@ -123,7 +123,7 @@ test_id"
     run get_client_id "mock_address" "mock_realm" "valid_token" "test_client"
     [ "$status" -eq 1 ]
     assert_output --partial "[INFO]: Retrieving Keycloak client ID for client: test_client
-[ERROR]: Error: Client ID for client 'test_client' could not be retrieved."
+[ERROR]: Error: Client ID for client test_client could not be retrieved."
 }
 
 @test "get_service_account_user_id should return a service account user ID on success" {
@@ -132,7 +132,7 @@ test_id"
         echo '{"id":"service_account_id"}'
     }
     run get_service_account_user_id "mock_address" "mock_realm" "valid_token" "client_id"
-    [ "$status" -eq 0 ]
+    assert_success
     assert_output "[INFO]: Retrieving service account user ID for client ID: client_id
 service_account_id"
 }
@@ -145,7 +145,7 @@ service_account_id"
         fi
     }
     run assign_admin_role "mock_address" "mock_realm" "valid_token" "service_account_id"
-    [ "$status" -eq 0 ]
+    assert_success
     assert_output "[INFO]: Assigning admin role to service account ID: service_account_id"
 }
 
@@ -163,7 +163,7 @@ service_account_id"
     }
 
     run assign_admin_role "valid_address" "valid_realm" "valid_token" "invalid_service_account_id"
-    [ "$status" -eq 1 ] # Expect the script to exit with an error for this test
+    assert_failure # Expect the script to exit with an error for this test
 }
 
 @test "assign_admin_role should handle non-existent role gracefully" {
@@ -175,7 +175,7 @@ service_account_id"
     }
     run assign_admin_role "mock_address" "mock_realm" "valid_token" "service_account_id"
     [ "$status" -eq 1 ]
-    assert_output --partial "Error: 'admin' role does not exist."
+    assert_output --partial "[ERROR]: Error: admin role does not exist."
 }
 
 @test "get_client_secret should return a client secret on success" {
@@ -184,7 +184,7 @@ service_account_id"
         echo '{"value":"client_secret"}'
     }
     run get_client_secret "mock_address" "mock_realm" "valid_token" "client_id"
-    [ "$status" -eq 0 ]
+    assert_success
     assert_output "[INFO]: Retrieving client secret for client ID: client_id
 client_secret"
 }

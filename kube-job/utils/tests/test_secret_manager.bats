@@ -1,5 +1,8 @@
 #!/usr/bin/env bats
 
+load '../lib/bats-support/load'
+load '../lib/bats-assert/load'
+
 setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
@@ -15,7 +18,7 @@ setup() {
     
     # Run the function and check results
     run retrieve_secret project_id secret_name access_token
-    [ "$status" -eq 0 ]
+    assert_success
     [ "${lines[0]}" = "secret-data" ]
 }
 
@@ -31,7 +34,7 @@ setup() {
     run secret_exists "mock_project_id" "mock_existing_secret_name" "mock_access_token"
 
     # Assert that the function returns a status code of 0 (success)
-    [ "$status" -eq 0 ]  
+    assert_success  
 }
 
 @test "secret_exists returns false for an existing secret" {
@@ -46,7 +49,7 @@ setup() {
     run secret_exists "mock_project_id" "mock_existing_secret_name" "mock_access_token"
 
     # Assert that the function returns a status code of 0 (success)
-    [ "$status" -eq 1 ]  
+    assert_failure 
 }
 
 @test "create_secret creates a new secret" {
@@ -70,7 +73,7 @@ setup() {
     run create_secret "mock_project_id" "mock_region" "mock_new_secret_name" "mock_access_token"
 
     # Assert that the function returns a status code of 0 (success)
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "create_secret creates a new secret fails" {
@@ -113,19 +116,19 @@ setup() {
     run store_secret "mock_project_id" "mock_secret_name" "mock_secret_value" "mock_access_token"
 
     # Assert that the function returns a status code of 0 (success)
-    [ "$status" -eq 0 ]
+    assert_success
 }
 
 @test "retrieve_secret handles API errors" {
     curl() { echo '{"error": "API error"}'; return 22; }  # Simulate an API error
 
     run retrieve_secret "mock_project_id" "mock_secret_name" "mock_access_token"
-    [ "$status" -ne 0 ]  # Expect non-zero status on error
+    assert_failure  # Expect non-zero status on error
 }
 
 @test "retrieve_secret handles missing arguments" {
     run retrieve_secret "mock_project_id" "mock_secret_name"
-    [ "$status" -ne 0 ]  # Expect non-zero status on missing arguments
+    assert_failure  # Expect non-zero status on missing arguments
 }
 
 @test "create_secret handles API errors during creation" {
@@ -134,10 +137,10 @@ setup() {
     curl() { echo '{"error": "API error"}'; return 22; }  # Simulate an API error
 
     run create_secret "mock_project_id" "mock_region" "mock_new_secret_name" "mock_access_token"
-    [ "$status" -ne 0 ]  # Expect non-zero status on error
+    assert_failure  # Expect non-zero status on error
 }
 
 @test "create_secret handles missing arguments" {
     run create_secret "mock_project_id" "mock_region"
-    [ "$status" -ne 0 ]  # Expect non-zero status on missing arguments
+    assert_failure  # Expect non-zero status on missing arguments
 }

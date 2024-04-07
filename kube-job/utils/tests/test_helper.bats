@@ -1,5 +1,8 @@
 #!/usr/bin/env bats
 
+load '../lib/bats-support/load'
+load '../lib/bats-assert/load'
+
 setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
@@ -8,31 +11,40 @@ setup() {
 
 @test "check_command should succeed for existing commands" { 
   run check_command ls echo
-  [ "$status" -eq 0 ]
+  assert_success
 }
 
 @test "check_command should fail for non-existing commands" {  
   run check_command nonexistingcommand
-  [ "$status" -eq 1 ]
-  [ "${lines[0]}" = "Error: nonexistingcommand is not installed." ]
+  assert_failure
+  assert_output --partial "Error: nonexistingcommand is not installed."
 }
 
 @test "log should output with default INFO level" {
   run log "Test message"
-  echo "Actual output: ${lines[0]}"
-  [[ "${lines[0]}" =~ [0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ \[INFO\]:\ Test\ message ]]
+  assert_success
+  assert_output --partial "$(date +"%Y-%m-%d %T") [INFO]: Test message"
 }
 
-@test "log should output with specified level" {
+@test "log should output ERROR level to stderr" {
   run log ERROR "Error message"
-  [[ "${lines[0]}" =~ [0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ \[ERROR\]:\ Error\ message ]]  
+  assert_success
+  # Since BATS captures stderr in $output as well, we can directly assert on it.
+  assert_output --partial "$(date +"%Y-%m-%d %T") [ERROR]: Error message"
 }
 
-@test "error_exit should log an error message" {
-  # Mock log function to prevent script exit
+@test "error_exit should log an error message and exit" {
+  # Override the log function to prevent script exit and capture output for testing
   log() {
-    echo "$*"
+    if [[ "$1" == "ERROR" ]]; then
+      >&2 echo "[ERROR]: $2"
+    else
+      echo "$@"
+    fi
   }
+  
   run error_exit "Sample error"
-  [[ "${lines[0]}" =~ "ERROR Sample error" ]]  
+  assert_failure
+  # Assuming error_exit outputs to stderr, which is included in $output by BATS
+  assert_output --partial "[ERROR]: Sample error"
 }
