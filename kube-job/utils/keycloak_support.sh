@@ -59,11 +59,34 @@ create_keycloak_client() {
     local access_token="$3"
     local client_config="$4"
 
+    # Extract clientId from the client_config (assuming it's JSON and jq is installed)
+    local client_id=$(echo "$client_config" | jq -r .clientId)
+
     # Validate input parameters
     validate_input "$kc_addr" "Keycloak address"
     validate_input "$kc_realm" "Keycloak realm"
     validate_input "$access_token" "Access token"
     validate_input "$client_config" "Client configuration"
+    validate_input "$client_id" "Client ID"
+
+    log "Checking if Keycloak client with ID $client_id already exists..."
+
+    # Find the client ID of the existing client (if it exists)
+    local existing_client_id=$(curl --silent --fail --location --request GET \
+        "${kc_addr}/admin/realms/${kc_realm}/clients?clientId=${client_id}" \
+        --header "Authorization: Bearer $access_token" | jq -r '.[0].id // empty')
+
+    if [[ -n "$existing_client_id" ]]; then
+        log "Client with ID $client_id already exists. Deleting existing client..."
+        # Delete the existing client
+        if ! curl --silent --fail --location --request DELETE \
+            "${kc_addr}/admin/realms/${kc_realm}/clients/${existing_client_id}" \
+            --header "Authorization: Bearer $access_token"; then
+            
+            log ERROR "Error deleting existing Keycloak client"
+            exit 1
+        fi
+    fi
 
     log "Creating Keycloak client..."
     if ! curl --silent --fail --location --request POST \
@@ -71,6 +94,7 @@ create_keycloak_client() {
         --header 'Content-Type: application/json' \
         --header "Authorization: Bearer $access_token" \
         --data-raw "$client_config"; then
+
         log ERROR "Error creating Keycloak client"
         exit 1
     fi

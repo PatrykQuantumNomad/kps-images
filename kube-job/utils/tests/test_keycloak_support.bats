@@ -196,3 +196,68 @@ teardown() {
     [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Retrieving client secret for client ID: client_id" ]
     assert_output "client_secret"
 }
+
+@test "create_keycloak_client should delete and recreate client if it already exists" {
+    # Mock curl to first return a client indicating it exists, then to simulate successful deletion and creation
+    function curl() {
+        echo "Mock curl called with args: $*" >&2
+        if [[ $* == *GET* ]]; then
+            # Simulate finding the existing client
+            echo '[{"clientId":"test_client", "id":"test_id"}]'
+            return 0 # Success
+        elif [[ $* == *DELETE* ]]; then
+            # Simulate successful deletion
+            return 0 # Success
+        elif [[ $* == *POST* ]]; then
+            # Simulate successful creation
+            return 0 # Success
+        fi
+    }
+
+    # Mock jq to process JSON
+    function jq() {        
+        # Check the input arguments to see what we're being asked to extract
+        case "$2" in
+            ".clientId")
+                # Simulate extracting clientId from the client_config JSON
+                echo "test_client"
+                ;;
+            ".[0].id")
+                # Simulate extracting the first client's ID from a list
+                echo "test_id"
+                ;;
+            # Add more cases here as needed to simulate different jq operations
+            *)
+                echo "Unexpected jq query: $2" >&2
+                return 1
+                ;;
+        esac
+    }
+
+    run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{"clientId":"test_client"}'    
+    assert_success
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Creating Keycloak client..." ]
+}
+
+@test "create_keycloak_client should log error if deletion fails" {
+    # Mock curl to simulate client exists and deletion fails
+    function curl() {
+        if [[ $* == *GET* ]]; then
+            # Simulate finding the existing client
+            echo '[{"clientId":"test_client", "id":"test_id"}]'
+            return 0 # Success
+        elif [[ $* == *DELETE* ]]; then
+            # Simulate deletion failure
+            return 1 # Failure
+        fi
+    }
+
+    # Mock jq to return the client ID
+    function jq() {
+        echo "test_id"
+    }
+
+    run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{"clientId":"test_client"}'
+    assert_failure
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error deleting existing Keycloak client" ]
+}
