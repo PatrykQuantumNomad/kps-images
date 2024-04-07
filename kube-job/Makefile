@@ -16,4 +16,4 @@ help:
 .PHONY: build_image
 build_image: ## Build the image
 	@echo "Building image $(BUILD_IMAGE) for platforms linux/arm64..."
-	docker build -t $(BUILD_IMAGE) .
+	docker build --build-arg ARCH=arm64 -t $(BUILD_IMAGE) .
