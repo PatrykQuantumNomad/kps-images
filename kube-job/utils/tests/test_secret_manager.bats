@@ -7,8 +7,16 @@ setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../secret_manager.sh"
+
+    # Define a temporary log file for testing
+    TEMP_LOG_FILE=$(mktemp)
+    export LOG_FILE="$TEMP_LOG_FILE"
 }
 
+teardown() {
+    # Clean up the temporary log file after tests
+    rm -f "$TEMP_LOG_FILE"
+}
 
 @test "retrieve_secret retrieves a secret successfully" {
     # Mock curl command
@@ -97,7 +105,7 @@ setup() {
     run create_secret "mock_project_id" "mock_region" "mock_new_secret_name" "mock_access_token"
 
     # Assert that the function returns a status code of 0 (success)
-    [ "$status" -eq 1 ]
+    assert_failure
 }
 
 @test "store_secret stores a secret successfully" {

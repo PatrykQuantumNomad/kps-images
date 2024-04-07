@@ -24,7 +24,7 @@ log() {
     local level="INFO"  # Default log level
     local timestamp=$(date +"%Y-%m-%d %T")
     local in_test_mode="${LOG_TEST_MODE:-false}"
-    local msg_output
+    local log_file="${LOG_FILE:-/kubert/logfile.log}"  # Default to /kubert/logfile.log if LOG_FILE is not set
 
     # Check if the first argument is a known log level
     for lvl in "${known_levels[@]}"; do
@@ -35,22 +35,15 @@ log() {
         fi
     done
 
-    # Determine output destination based on log level
-    if [[ "$level" == "ERROR" ]]; then
-        msg_output=">&2"
-    else
-        msg_output=">&1"
-    fi
-
     # Modify behavior if in test mode
     if [[ "$in_test_mode" == "true" ]]; then
-        # Omit the timestamp entirely
-        eval echo "[$level]: $*" $msg_output
+        # Omit the timestamp entirely and write directly to the log file
+        echo "[$level]: $*" >> "$log_file"
         return
     fi
     
-    # Use eval to handle redirection properly
-    eval echo "\"$timestamp [$level]: $*\"" $msg_output    
+    # Write the log with timestamp to the log file
+    echo "$timestamp [$level]: $*" >> "$log_file"    
 }
 
 # Error Handling

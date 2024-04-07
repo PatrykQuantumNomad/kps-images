@@ -9,16 +9,23 @@ setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../keycloak_support.sh"
+
+    # Define a temporary log file for testing
+    TEMP_LOG_FILE=$(mktemp)
+    export LOG_FILE="$TEMP_LOG_FILE"
 }
 
 teardown() {
     unset LOG_TEST_MODE
+
+    # Clean up the temporary log file after tests
+    rm -f "$TEMP_LOG_FILE"
 }
 
 @test "validate_input should fail for empty input" {
     run validate_input "" "Test Input"
-    [ "$status" -eq 1 ]
-    assert_output --partial "Error: Test Input is required and cannot be empty."
+    assert_failure    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error: Test Input is required and cannot be empty." ]   
 }
 
 @test "get_access_token should return an access token on success" {
@@ -28,12 +35,8 @@ teardown() {
     }    
     run get_access_token "mock_address" "mock_realm" "mock_user" "mock_pass"
     assert_success
-    expected_output=$(cat <<EOF
-[INFO]: Retrieving Access Token for realm mock_realm...
-test_token
-EOF
-)
-    assert_output "$expected_output"
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Retrieving Access Token for realm mock_realm..." ]   
+    assert_output "test_token"
 }
 
 @test "get_access_token should handle failure gracefully" {
@@ -54,8 +57,8 @@ EOF
         fi
     }
     run get_access_token "invalid_address" "invalid_realm" "invalid_user" "invalid_pass"
-    [ "$status" -eq 1 ]
-    assert_output --partial "Error retrieving access token"
+    assert_failure    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error retrieving access token" ]
 }
 
 @test "get_access_token should handle invalid JSON response gracefully" {
@@ -67,8 +70,8 @@ EOF
         return 4 # Simulate jq error when processing invalid JSON
     }
     run get_access_token "mock_address" "mock_realm" "mock_user" "mock_pass"
-    [ "$status" -eq 1 ]
-    assert_output --partial "Error retrieving access token"
+    assert_failure    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error retrieving access token" ]
 }
 
 @test "create_keycloak_client should succeed with valid inputs" {
@@ -77,8 +80,8 @@ EOF
         return 0 # Success
     }
     run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{}'
-    assert_success
-    assert_output "[INFO]: Creating Keycloak client..."
+    assert_success    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Creating Keycloak client..." ]
 }
 
 @test "create_keycloak_client should handle failure gracefully" {
@@ -87,8 +90,8 @@ EOF
         return 22 # Simulate a curl failure with a non-zero exit status
     }
     run create_keycloak_client "invalid_address" "invalid_realm" "invalid_token" '{}'
-    [ "$status" -eq 1 ]
-    assert_output --partial "Error creating Keycloak client"
+    assert_failure
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error creating Keycloak client" ]    
 }
 
 @test "create_keycloak_client should handle network issues gracefully" {
@@ -96,8 +99,8 @@ EOF
         return 28 # Simulate curl timeout error
     }
     run create_keycloak_client "mock_address" "mock_realm" "valid_token" '{}'
-    [ "$status" -eq 1 ]
-    assert_output --partial "[ERROR]: Error creating Keycloak client"
+    assert_failure    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error creating Keycloak client" ]
 }
 
 @test "get_client_id should return a client ID on success" {
@@ -111,8 +114,8 @@ EOF
     }
     run get_client_id "mock_address" "mock_realm" "valid_token" "test_client"
     assert_success
-    assert_output "[INFO]: Retrieving Keycloak client ID for client: test_client
-test_id"
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Retrieving Keycloak client ID for client: test_client" ]
+    assert_output "test_id"
 }
 
 @test "get_client_id should handle empty response gracefully" {
@@ -121,9 +124,14 @@ test_id"
         return 0 # Success
     }
     run get_client_id "mock_address" "mock_realm" "valid_token" "test_client"
-    [ "$status" -eq 1 ]
-    assert_output --partial "[INFO]: Retrieving Keycloak client ID for client: test_client
-[ERROR]: Error: Client ID for client test_client could not be retrieved."
+    assert_failure
+
+    # Extract the last two lines of log output for comparison
+    readarray -t last_two_lines < <(tail -n 2 "$TEMP_LOG_FILE")
+    
+    # Check each expected log message against the corresponding line from the log
+    [[ "${last_two_lines[0]}" == *"[INFO]: Retrieving Keycloak client ID for client: test_client"* ]]
+    [[ "${last_two_lines[1]}" == *"[ERROR]: Error: Client ID for client test_client could not be retrieved."* ]]
 }
 
 @test "get_service_account_user_id should return a service account user ID on success" {
@@ -133,8 +141,8 @@ test_id"
     }
     run get_service_account_user_id "mock_address" "mock_realm" "valid_token" "client_id"
     assert_success
-    assert_output "[INFO]: Retrieving service account user ID for client ID: client_id
-service_account_id"
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Retrieving service account user ID for client ID: client_id" ]
+    assert_output "service_account_id"
 }
 
 @test "assign_admin_role should successfully assign the admin role" {
@@ -145,8 +153,8 @@ service_account_id"
         fi
     }
     run assign_admin_role "mock_address" "mock_realm" "valid_token" "service_account_id"
-    assert_success
-    assert_output "[INFO]: Assigning admin role to service account ID: service_account_id"
+    assert_success    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Assigning admin role to service account ID: service_account_id" ]
 }
 
 @test "assign_admin_role should handle failure gracefully" {
@@ -174,8 +182,8 @@ service_account_id"
         fi
     }
     run assign_admin_role "mock_address" "mock_realm" "valid_token" "service_account_id"
-    [ "$status" -eq 1 ]
-    assert_output --partial "[ERROR]: Error: admin role does not exist."
+    assert_failure    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error: admin role does not exist." ]
 }
 
 @test "get_client_secret should return a client secret on success" {
@@ -185,6 +193,6 @@ service_account_id"
     }
     run get_client_secret "mock_address" "mock_realm" "valid_token" "client_id"
     assert_success
-    assert_output "[INFO]: Retrieving client secret for client ID: client_id
-client_secret"
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[INFO]: Retrieving client secret for client ID: client_id" ]
+    assert_output "client_secret"
 }

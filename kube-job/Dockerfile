@@ -40,13 +40,17 @@ RUN adduser --disabled-password --gecos '' --uid 10000 kubejob
 # Copy support utils
 COPY utils/ /kubert/utils/
 
+# Copy the startup script
+COPY start.sh /kubert/start.sh
+
 # Download the appropriate version of linkerd-await based on architecture
 RUN curl -sSLo /kubert/linkerd-await "https://github.com/linkerd/linkerd-await/releases/download/release%2F${LINKERD_AWAIT_VERSION}/linkerd-await-${LINKERD_AWAIT_VERSION}-${ARCH}" && \
     chmod 755 /kubert/linkerd-await && \
+    chmod +x /kubert/start.sh && \
     chown -R kubejob:kubejob /kubert
 
 # Switch to non-root user
 USER kubejob
 
-# Use tini as entrypoint
-ENTRYPOINT ["/usr/bin/tini", "--"]
+# Use tini and start.sh as entrypoint
+ENTRYPOINT ["/usr/bin/tini", "--", "/kubert/start.sh"]

@@ -9,10 +9,17 @@ setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../vault_support.sh"
+
+    # Define a temporary log file for testing
+    TEMP_LOG_FILE=$(mktemp)
+    export LOG_FILE="$TEMP_LOG_FILE"
 }
 
 teardown() {
     unset LOG_TEST_MODE
+
+    # Clean up the temporary log file after tests
+    rm -f "$TEMP_LOG_FILE"
 }
 
 # Mocking validate_vault_config
@@ -26,8 +33,8 @@ validate_vault_config() {
 
     run validate_vault_config   
     assert_failure
-        
-    assert_output --partial "Vault token or address is not set."
+    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Vault token or address is not set." ]
 }
 
 @test "validate_vault_config success" {
@@ -60,8 +67,8 @@ validate_vault_config() {
     run convert_hcl_to_json "$non_existing_file"
     assert_failure
 
-    # Use a regex to match the expected output format
-    [[ "${lines[0]}" =~ \[INFO\]:\ HCL\ file\ not\ found:\ $non_existing_file ]]
+    # Use a regex to match the expected output format    
+    [[ "$(tail -n 1 $TEMP_LOG_FILE)" == *"[INFO]: HCL file not found: $non_existing_file"* ]]
 }
 
 @test "create_policy with valid data" {
@@ -102,8 +109,8 @@ validate_vault_config() {
 @test "create_policy with invalid policy type" {
     curl_opts=("--location" "--fail" "-vvv")
     run create_policy "vault_token" "vault_addr" "policy_file.hcl" "policy_name" "invalid_type" "${curl_opts[@]}"
-    assert_failure
-    [[ "${lines[0]}" =~ \[ERROR\]:\ Invalid\ policy\ type:\ invalid_type ]]
+    assert_failure    
+    [[ "$(tail -n 1 $TEMP_LOG_FILE)" == *"[ERROR]: Invalid policy type: invalid_type"* ]]
 }
 
 @test "validate curl_opts in create_policy" {
@@ -210,8 +217,8 @@ validate_vault_config() {
     curl_opts=("--location" "--fail" "-vvv")
     run store_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "$secret_data" "${curl_opts[@]}"
     assert_failure
-    # The error message check depends on how handle_curl_response() is implemented
-    [[ "${lines[0]}" =~ "Curl request failed" ]]
+    # The error message check depends on how handle_curl_response() is implemented    
+    [[ "$(tail -n 1 $TEMP_LOG_FILE)" == *"Curl request failed"* ]]
 }
 
 @test "rotate_root_db_password with valid data" {
@@ -253,7 +260,7 @@ validate_vault_config() {
     curl_opts=("--silent" "--output" "/dev/null")
     run rotate_root_db_password "vault_token" "vault_addr" "database" "db_name" "${curl_opts[@]}"
     assert_failure
-    [[ "${lines[0]}" =~ "Curl request failed with status" ]]  # Check for error handling output
+    [[ "$(tail -n 1 $TEMP_LOG_FILE)" == *"Curl request failed with status"* ]]    
 }
 
 @test "read_kv2_secret with valid data" {
@@ -369,14 +376,14 @@ validate_vault_config() {
 
     curl_opts=("--location" "--fail" "-vvv")
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "non_existing_secret_path" "-" "${curl_opts[@]}"
-    assert_failure
-    [[ "${lines[0]}" =~ "Secret not found" ]]  # Check for the simulated error response
+    assert_failure    
+    [[ "$(tail -n 1 $TEMP_LOG_FILE)" == *"Secret not found"* ]]
 }
 
 @test "read_kv2_secret with invalid version format" {
     # Since the validation happens before the curl command, mocking curl is not necessary
     run read_kv2_secret "vault_token" "vault_addr" "kv_path" "secret_path" "invalid_version" "${curl_opts[@]}"
     
-    assert_failure
-    assert_output --partial "[ERROR]: Error: version must be a positive integer or -"
+    assert_failure    
+    [ "$(tail -n 1 $TEMP_LOG_FILE)" = "[ERROR]: Error: version must be a positive integer or -" ]
 }

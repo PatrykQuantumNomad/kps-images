@@ -7,6 +7,15 @@ setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
     source "$BASE_DIR/../helper.sh"
+
+    # Define a temporary log file for testing
+    TEMP_LOG_FILE=$(mktemp)
+    export LOG_FILE="$TEMP_LOG_FILE"
+}
+
+teardown() {
+    # Clean up the temporary log file after tests
+    rm -f "$TEMP_LOG_FILE"
 }
 
 @test "check_command should succeed for existing commands" { 
@@ -22,15 +31,14 @@ setup() {
 
 @test "log should output with default INFO level" {
   run log "Test message"
-  assert_success
-  assert_output --partial "$(date +"%Y-%m-%d %T") [INFO]: Test message"
+  assert_success  
+  [ "$(tail -n 1 $TEMP_LOG_FILE)" = "$(date +"%Y-%m-%d %T") [INFO]: Test message" ]
 }
 
 @test "log should output ERROR level to stderr" {
   run log ERROR "Error message"
   assert_success
-  # Since BATS captures stderr in $output as well, we can directly assert on it.
-  assert_output --partial "$(date +"%Y-%m-%d %T") [ERROR]: Error message"
+  [ "$(tail -n 1 $TEMP_LOG_FILE)" = "$(date +"%Y-%m-%d %T") [ERROR]: Error message" ]  
 }
 
 @test "error_exit should log an error message and exit" {
