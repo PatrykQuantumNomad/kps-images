@@ -5,6 +5,7 @@ steps:
       - '-c'
       - |
         echo "Preparing context directory..."
+        ls -la
         mkdir -p /kube-job/scripts
         cp -r /common/scripts/src/ /kube-job/scripts/
   - name: 'gcr.io/cloud-builders/docker'    
