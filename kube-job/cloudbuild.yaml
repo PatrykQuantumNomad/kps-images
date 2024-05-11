@@ -1,4 +1,12 @@
 steps:
+  - name: 'gcr.io/cloud-builders/git'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        echo "Preparing context directory..."
+        mkdir -p scripts
+        cp -r ../common/scripts/src/ scripts/
   - name: 'gcr.io/cloud-builders/docker'    
     args: [ 'build', '-t', '${_IMAGE}:${SHORT_SHA}', '.' ]
     dir: "kube-job/"
