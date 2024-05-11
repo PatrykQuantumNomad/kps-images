@@ -4,10 +4,9 @@ steps:
     args:
       - '-c'
       - |
-        echo "Preparing context directory..."
-        ls -la
-        mkdir -p /kube-job/scripts
-        cp -r /common/scripts/src/ /kube-job/scripts/
+        echo "Preparing context directory..."        
+        mkdir -p kube-job/scripts
+        cp -r common/scripts/src/ kube-job/scripts/
   - name: 'gcr.io/cloud-builders/docker'    
     args: [ 'build', '-t', '${_IMAGE}:${SHORT_SHA}', '.' ]
     dir: "kube-job/"
