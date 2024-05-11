@@ -8,7 +8,7 @@ setup() {
     
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
-    source "$BASE_DIR/../vault_support.sh"
+    source "$BASE_DIR/../src/vault_support.sh"
 
     # Define a temporary log file for testing
     TEMP_LOG_FILE=$(mktemp)

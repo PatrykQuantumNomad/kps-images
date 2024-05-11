@@ -6,7 +6,7 @@ load '../lib/bats-assert/load'
 setup() {
     # Ensure relative paths are resolved correctly.
     BASE_DIR="$(dirname "$BATS_TEST_FILENAME")"
-    source "$BASE_DIR/../helper.sh"
+    source "$BASE_DIR/../src/helper.sh"
 
     # Define a temporary log file for testing
     TEMP_LOG_FILE=$(mktemp)

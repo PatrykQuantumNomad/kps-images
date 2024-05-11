@@ -38,7 +38,7 @@ ARG ARCH=amd64
 RUN adduser --disabled-password --gecos '' --uid 10000 kubejob
 
 # Copy support utils
-COPY utils/ /kubert/utils/
+COPY scripts/ /kubert/utils/
 
 # Download the appropriate version of linkerd-await based on architecture
 RUN curl -sSLo /kubert/linkerd-await "https://github.com/linkerd/linkerd-await/releases/download/release%2F${LINKERD_AWAIT_VERSION}/linkerd-await-${LINKERD_AWAIT_VERSION}-${ARCH}" && \

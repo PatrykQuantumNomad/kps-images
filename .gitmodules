@@ -1,9 +1,9 @@
-[submodule "kube-job/utils/lib/bats-core"]
-	path = kube-job/utils/lib/bats-core
+[submodule "common/scripts/lib/bats-core"]
+	path = common/scripts/lib/bats-core
 	url = https://github.com/bats-core/bats-core.git
-[submodule "kube-job/utils/lib/bats-assert"]
-	path = kube-job/utils/lib/bats-assert
+[submodule "common/scripts/lib/bats-assert"]
+	path = common/scripts/lib/bats-assert
 	url = https://github.com/bats-core/bats-assert.git
-[submodule "kube-job/utils/lib/bats-support"]
-	path = kube-job/utils/lib/bats-support
+[submodule "common/scripts/lib/bats-support"]
+	path = common/scripts/lib/bats-support
 	url = https://github.com/bats-core/bats-support.git

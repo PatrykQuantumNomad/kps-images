@@ -1,5 +1,5 @@
 
-# Utils Makefile Guide
+# Makefile Guide
 
 This guide provides detailed instructions on using the Makefile included in this project. The Makefile facilitates running Bats tests and generating coverage reports with `kcov`, leveraging Docker for a consistent and isolated testing environment.
 
