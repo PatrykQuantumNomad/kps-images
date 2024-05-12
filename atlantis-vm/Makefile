@@ -51,7 +51,7 @@ build_atlantis_image_arm: prepare_context ## Build the image for arm architectur
 prepare_context: ## Prepare the context directory by copying necessary files
 	@echo "Preparing context directory..."
 	mkdir -p utils
-	cp -r ../common/scripts/src/ utils/
+	cp -r ../common/scripts/src/* utils/
 
 # Clean up the context directory
 .PHONY: clean_context

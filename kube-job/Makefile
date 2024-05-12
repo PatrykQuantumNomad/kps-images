@@ -24,7 +24,7 @@ build_image: prepare_context ## Build the image
 prepare_context: ## Prepare the context directory by copying necessary files
 	@echo "Preparing context directory..."
 	mkdir -p scripts
-	cp -r ../common/scripts/src/ scripts/
+	cp -r ../common/scripts/src/* scripts/
 
 # Clean up the context directory
 .PHONY: clean_context
