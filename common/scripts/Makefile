@@ -22,7 +22,8 @@ DOCKER_IMAGE_NAME ?= my_kcov
 SHELL_CMD ?= /bin/bash
 
 # Docker run command
-DOCKER_RUN_CMD := docker run --rm $(DOCKER_SECURITY_OPTS) -v "$(shell pwd):/source"
+DOCKER_RUN_CMD := docker run --rm $(DOCKER_SECURITY_OPTS) \
+	-v "$(shell pwd):/source"
 
 # Docker security options
 DOCKER_SECURITY_OPTS ?= --security-opt seccomp=unconfined

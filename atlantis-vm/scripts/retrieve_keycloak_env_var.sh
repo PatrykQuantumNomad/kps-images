@@ -1,0 +1,100 @@
+#!/bin/sh
+
+# This script retrieves and configures necessary secrets for Terraform with Vault and Keycloak.
+# It reads environment variables from a specified file, logs into Vault, retrieves Keycloak client credentials,
+# and appends these credentials to the environment file in CSV format.
+#
+# Usage:
+#   ./your_script_name.sh
+#
+# Configuration:
+#   The script retrieves VAULT_ADDR, KEYCLOAK_CLIENT_TERRAFORM_PATH, and KV_PATH from Terraform outputs.
+#   ENV_VAULT_FILE: Path to the environment variables file (set externally).
+#
+# Dependencies:
+#   - jq: Command-line JSON processor.
+#   - curl: Tool for transferring data with URLs.
+#   - terraform: Terraform CLI tool.
+#   - Environment variables file should be set before running this script.
+#   - The secret_retrieval_support.sh utility script should be accessible.
+#
+# Example Invocation:
+#   ENV_VAULT_FILE=/path/to/env_file ./your_script_name.sh
+#
+# Copyright 2024 Translucent Computing Inc.
+
+set -eu # Exit immediately if a command exits with a non-zero status or an undefined variable is used.
+
+# Validate script arguments
+if [ $# -ne 6 ]; then
+    echo "Error: Invalid number of arguments."
+    echo "Usage: $0 <environment> <bucket> <project> <region> <zone> <impersonate_service_account>"
+    exit 1
+fi
+
+# Read script argument
+environment=$1
+bucket=$2
+project=$3
+region=$4
+zone=$5
+impersonate_service_account=$6
+
+# Load environment variables
+if [ -z "${ENV_VAULT_FILE:-}" ]; then
+    echo "Error: ENV_VAULT_FILE is not set."
+    exit 1
+fi
+. "$ENV_VAULT_FILE"
+
+# Navigate to the tf_keycloak directory
+cd tf_keycloak
+
+# Initialize Terraform and retrieve outputs
+terraform init
+terraform apply -var="environment=${environment}" \
+                -var="bucket=${bucket}" \
+                -var="project=${project}" \
+                -var="region=${region}" \
+                -var="zone=${zone}" \
+                -var="impersonate_service_account=${impersonate_service_account}" \
+                -auto-approve
+
+# Retrieve configuration variables from Terraform remote states
+VAULT_ADDR=$(terraform output -raw vault_address)
+KEYCLOAK_CLIENT_TERRAFORM_PATH=$(terraform output -raw keycloak_client_terraform_path)
+KV_PATH=$(terraform output -raw kv_path)
+
+# Navigate back to the original directory
+cd -
+
+# Curl options to be used with curl to Vault
+curl_opts="--location --silent --fail --cacert ${VAULT_CACERT} --cert ${VAULT_CLIENT_CERT} --key ${VAULT_CLIENT_KEY}"
+
+# Source utility scripts for additional functionality
+. /kubert/utils/sh/secret_retrieval_support.sh
+
+# Login as Terraform user into Vault and retrieve vault token
+log "Retrieve Vault token"
+VAULT_TOKEN=$(curl \
+    --fail \
+    --silent \
+    --cacert "${VAULT_CACERT}/ca.crt" \
+    --cert "${VAULT_CLIENT_CERT}/tls.crt" \
+    --key "${VAULT_CLIENT_KEY}/tls.key" \
+    --request POST \
+    --data "{\"password\": \"${TERRAFORM_VAULT_PASSWORD}\"}" \
+    "${VAULT_ADDR}/v1/auth/userpass/login/${TERRAFORM_VAULT_USERNAME}" \
+    | jq -r '.auth.client_token')
+
+# Get keycloak password from vault
+log "Read KV Keycloak Terraform client"
+CLIENT=$(read_kv2_secret "${VAULT_TOKEN}" "${VAULT_ADDR}" "${KV_PATH}" \
+    "${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" "${curl_opts}" | jq -r '[.data.data.client_id, .data.data.client_secret] | @tsv')
+
+# Read clientId and clientSecret
+clientId=$(echo "$CLIENT" | awk '{print $1}')
+clientSecret=$(echo "$CLIENT" | awk '{print $2}')
+
+# Append client details to the environment file in CSV format
+echo ",KEYCLOAK_CLIENT_ID=${clientId},KEYCLOAK_CLIENT_SECRET=${clientSecret}" >> "$ENV_VAULT_FILE"

@@ -34,12 +34,27 @@ inspect_builder: ## Step 3: Inspect the builder and bootstrap it
 
 # Build the image for multiple architectures
 .PHONY: build_atlantis_image
-build_atlantis_image: ## Build the image for multiple architectures
+build_atlantis_image: prepare_context ## Build the image for multiple architectures
 	@echo "Building $(BUILD_IMAGE) for platforms $(PLATFORMS)..."
 	docker buildx build --platform $(PLATFORMS) -t $(BUILD_IMAGE) -f Dockerfile .
+	$(MAKE) clean_context
 
 # Build the image for arm architecture
 .PHONY: build_atlantis_image_arm
-build_atlantis_image_arm: ## Build the image for arm architecture
+build_atlantis_image_arm: prepare_context ## Build the image for arm architecture
 	@echo "Building image $(BUILD_IMAGE) for platforms linux/arm64..."
 	docker buildx build --platform linux/arm64 -t $(BUILD_IMAGE) -f Dockerfile --load .
+	$(MAKE) clean_context
+
+# Prepare the context directory
+.PHONY: prepare_context
+prepare_context: ## Prepare the context directory by copying necessary files
+	@echo "Preparing context directory..."
+	mkdir -p utils
+	cp -r ../common/scripts/src/ utils/
+
+# Clean up the context directory
+.PHONY: clean_context
+clean_context: ## Clean up the context directory after build
+	@echo "Cleaning up context directory..."
+	rm -rf utils/

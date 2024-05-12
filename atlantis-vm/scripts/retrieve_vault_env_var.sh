@@ -38,7 +38,7 @@ TMPDIR="/tmp/kubectl_$(tr -dc A-Za-z0-9 </dev/urandom | head -c 13)"
 KUBECONFIG_PATH="${TMPDIR}/config"
 
 # Import the functions
-. /kubert/scripts/support.sh
+. /kubert/utils/sh/secret_retrieval_support.sh
 
 # Initialize environment file
 : > "$ENV_VAULT_FILE"

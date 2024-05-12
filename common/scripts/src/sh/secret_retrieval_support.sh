@@ -1,7 +1,25 @@
 #!/bin/sh
 
-# This script contains helper functions for configuring the environment and managing secrets.
-# It is designed to be sourced by other shell scripts that require these functionalities.
+# Script to manage Google Cloud and Kubernetes secrets.
+# 
+# This script provides functions to:
+# - Log messages to the console and a log file.
+# - Fetch and export secrets from Google Cloud Secret Manager.
+# - Retrieve and save Kubernetes secrets to specified files.
+# - Set up Kubernetes context by fetching GKE cluster credentials.
+#
+# Functions:
+# 1. log_message(message): Logs a message with a timestamp.
+# 2. fetch_and_export_secret(secret_name, version, env_var_name, write_to_file, [env_file]): Fetches a secret from Google Cloud Secret Manager and optionally writes it to a file.
+# 3. fetch_and_save_k8s_secret(secret_name, namespace, dir): Fetches a Kubernetes secret and saves its contents to specified files in a directory.
+# 4. fetch_gke_cluster_credentials(cluster_name, location, project_id): Sets up Kubernetes context by fetching credentials for a specified GKE cluster.
+#
+# Usage:
+# This script is designed to be sourced or executed in a shell environment with the appropriate permissions and configurations for Google Cloud and Kubernetes.
+#
+# Note:
+# - Ensure that `gcloud`, `kubectl`, and `jq` are installed and configured.
+# - The script requires environment variables and permissions to access Google Cloud and Kubernetes resources.
 #
 # Copyright 2024 Translucent Computing Inc.
 
@@ -46,7 +64,7 @@ fetch_and_export_secret() {
         export $env_var_name="$secret_value"
         log_message "Exported $env_var_name"
 
-        if [ "$write_to_file" = true ] && [ -n "$env_file" ]; then
+        if [ "$write_to_file" = true ] && [ -n "$env_file" ]; then            
             # Check if file is empty to determine whether to prepend a comma
             if [ -s "$env_file" ]; then
                 # File is not empty, prepend a comma
@@ -143,4 +161,95 @@ fetch_gke_cluster_credentials() {
         log_message "Failed to fetch GKE cluster credentials for cluster: ${cluster_name}, location: ${location}"
         return 1
     fi
+}
+
+# Handles the response from curl commands
+# Args:
+#   status: The exit status of the curl command
+#   response: The output of the curl command
+handle_curl_response() {
+    status="$1"
+    response="$2"
+
+    # Check for error in the response or non-zero exit status
+    if [ "$status" -ne 0 ] || echo "$response" | grep -q "error"; then
+        log_message "Curl request failed with status $status: $response"
+        return 1
+    fi
+
+    # Explicitly signal success
+    return 0
+}
+
+# Validates the Vault configuration
+# Checks if VAULT_TOKEN and VAULT_ADDR are set
+validate_vault_config() {
+    if [ -z "${vault_token:-}" ] || [ -z "${vault_addr:-}" ]; then
+        log_message "Vault token or address is not set."
+        return 1
+    fi
+
+    # Explicitly signal success
+    return 0
+}
+
+# Reads data from a KV2 Vault secret engine, with optional version parameter. If a specific
+# version is not required, use "-" to fetch the latest version of the secret.
+# Args:
+#   vault_token: Token for Vault authentication.
+#   vault_addr: Vault server address.
+#   kv_path: KV mount path in Vault.
+#   secret_path: Path where the secret is stored.
+#   version: (optional) Specifies the version of the secret to retrieve. Use "-" to indicate
+#            that the latest version should be returned. If a specific version is required,
+#            provide the version number as an argument.
+# Additional arguments after these five are treated as curl options for making the HTTP request.
+read_kv2_secret() {
+    vault_token="$1"
+    vault_addr="$2"
+    kv_path="$3"
+    secret_path="$4"
+    version="$5"
+    shift 5
+
+    # Collect additional curl options into a single variable
+    curl_opts=""
+    for opt in "$@"; do
+        curl_opts="$curl_opts $opt"
+    done
+
+    # Validate the version argument: it must be "-" or a positive integer.
+    if ! echo "$version" | grep -Eq '^[0-9]+$|^-'; then
+        log_message "Error: version must be a positive integer or -"
+        return 1
+    fi
+
+    # Check if the version argument is "-", which is used to fetch the latest version.
+    # If so, reset the version variable to an empty string to omit the version parameter in the URL.
+    if [ "$version" = "-" ]; then
+        version=""
+    fi
+
+    # Validate Vault configuration
+    validate_vault_config || return 1
+
+    # Construct the URL for accessing the secret. Include the version query parameter only
+    # if a specific version is requested.
+    url="${vault_addr}/v1/${kv_path}/data/${secret_path}"
+    if [ -n "$version" ] && [ "$version" != "0" ]; then
+        url="${url}?version=${version}"
+    fi
+
+    # Use curl to send an HTTP GET request to the Vault server to read the secret.
+    # Pass along any specified curl options.
+    response=$(eval curl "$curl_opts" \
+        --header "X-Vault-Token: $vault_token" \
+        --request GET \
+        "$url")
+
+    # Handle the response from curl. Check for success and process or report errors as necessary.
+    handle_curl_response $? "$response" || return 1
+
+    # If the request was successful, parse the response to extract the secret data using jq.
+    echo "$response" | jq '.data.data'
 }

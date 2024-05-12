@@ -1,20 +1,24 @@
 {
   "files": [
-    {"file": "/tmp/bats-run-152Xrc/bats.1175.src", "percent_covered": "82.05", "covered_lines": "160", "total_lines": "195"},
+    {"file": "/source/tests/mocks/kubectl", "percent_covered": "50.00", "covered_lines": "13", "total_lines": "26"},
+    {"file": "/source/tests/mocks/gcloud", "percent_covered": "88.24", "covered_lines": "15", "total_lines": "17"},
+    {"file": "/source/src/sh/secret_retrieval_support.sh", "percent_covered": "93.18", "covered_lines": "82", "total_lines": "88"},
+    {"file": "/tmp/bats-run-snfO0s/bats.1192.src", "percent_covered": "97.72", "covered_lines": "257", "total_lines": "263"},
     {"file": "/source/src/secret_manager.sh", "percent_covered": "76.47", "covered_lines": "39", "total_lines": "51"},
-    {"file": "/source/src/vault_support.sh", "percent_covered": "95.58", "covered_lines": "108", "total_lines": "113"},
-    {"file": "/tmp/bats-run-152Xrc/bats.848.src", "percent_covered": "100.00", "covered_lines": "54", "total_lines": "54"},
+    {"file": "/tmp/bats-run-snfO0s/bats.865.src", "percent_covered": "100.00", "covered_lines": "54", "total_lines": "54"},
     {"file": "/source/src/keycloak_support.sh", "percent_covered": "90.91", "covered_lines": "70", "total_lines": "77"},
+    {"file": "/tmp/bats-run-snfO0s/bats.275.src", "percent_covered": "96.83", "covered_lines": "122", "total_lines": "126"},
     {"file": "/source/src/helper.sh", "percent_covered": "100.00", "covered_lines": "21", "total_lines": "21"},
-    {"file": "/tmp/bats-run-152Xrc/bats.100.src", "percent_covered": "0.00", "covered_lines": "0", "total_lines": "29"},
-    {"file": "/tmp/bats-run-152Xrc/bats.258.src", "percent_covered": "96.83", "covered_lines": "122", "total_lines": "126"},
-    {"file": "/tmp/bats-run-152Xrc/bats.21.src", "percent_covered": "96.55", "covered_lines": "28", "total_lines": "29"}
+    {"file": "/tmp/bats-run-snfO0s/bats.2384.src", "percent_covered": "82.05", "covered_lines": "160", "total_lines": "195"},
+    {"file": "/tmp/bats-run-snfO0s/bats.117.src", "percent_covered": "0.00", "covered_lines": "0", "total_lines": "29"},
+    {"file": "/source/src/vault_support.sh", "percent_covered": "95.58", "covered_lines": "108", "total_lines": "113"},
+    {"file": "/tmp/bats-run-snfO0s/bats.21.src", "percent_covered": "96.55", "covered_lines": "28", "total_lines": "29"}
   ],
-  "percent_covered": "86.62",
-  "covered_lines": 602,
-  "total_lines": 695,
+  "percent_covered": "88.98",
+  "covered_lines": 969,
+  "total_lines": 1089,
   "percent_low": 25,
   "percent_high": 75,
   "command": "bats",
-  "date": "2024-04-20 15:45:21"
+  "date": "2024-05-12 11:39:12"
 }

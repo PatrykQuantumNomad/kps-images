@@ -3,7 +3,7 @@
 # Copyright 2023 Translucent Computing Inc.
 
 # Atlantis version
-ARG ATLANTIS_VERSION=v0.27.1-debian
+ARG ATLANTIS_VERSION=v0.27.3-debian
 
 # Use the build argument to specify the version of the Atlantis image
 FROM ghcr.io/runatlantis/atlantis:${ATLANTIS_VERSION}
@@ -11,15 +11,15 @@ FROM ghcr.io/runatlantis/atlantis:${ATLANTIS_VERSION}
 ARG TARGETARCH
 
 # Cloud Tools version
-ARG CLOUD_SDK_VERSION=462.0.1
+ARG CLOUD_SDK_VERSION=475.0.0
 ARG KUBECTL_VERSION=1.27.10
-ARG KUSTOMIZE_VERSION=5.3.0
-ARG HELM_VERSION=3.14.0
+ARG KUSTOMIZE_VERSION=5.4.1
+ARG HELM_VERSION=3.14.4
 
 # Terrafrom Tools version
-ARG TERRAGRUNT_VERSION=0.55.0
-ARG TERRASCAN_VERSION=1.18.11
-ARG INFRACOST_VERSION=0.10.34
+ARG TERRAGRUNT_VERSION=0.57.0
+ARG TERRASCAN_VERSION=1.19.1
+ARG INFRACOST_VERSION=0.10.36
 
 USER root
 
@@ -66,6 +66,7 @@ RUN usermod -u ${ATLANTIS_UID} -s /bin/bash atlantis && groupmod -g ${ATLANTIS_G
 
 # Copy all the script
 COPY ./scripts/ /kubert/scripts/
+COPY utils/ /kubert/utils/
 RUN chown -R ${ATLANTIS_UID}:${ATLANTIS_GID} /kubert
 
 # Switch user
