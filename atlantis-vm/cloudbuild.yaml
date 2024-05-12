@@ -6,8 +6,7 @@ steps:
       - |
         echo "Preparing context directory..."        
         mkdir -p atlantis-vm/utils/
-        cp -r common/scripts/src/ atlantis-vm/utils/
-        ls -l atlantis-vm/utils/
+        cp -r common/scripts/src/* atlantis-vm/utils/
   - id: install_qemu
     name: 'tonistiigi/binfmt:qemu-v8.0.4'
     args:
