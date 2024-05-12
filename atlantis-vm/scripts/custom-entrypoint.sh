@@ -24,7 +24,7 @@ fi
 /kubert/scripts/gcloud_setup.sh
 
 # Import the functions
-. /kubert/scripts/support.sh
+. /kubert/utils/sh/secret_retrieval_support.sh
 
 # Fetch each secret, export it, and write some to the env file
 fetch_and_export_secret "tc-tekstack-kps-infracost-sm" "latest" "INFRACOST_API_KEY" true "$ENV_FILE"
