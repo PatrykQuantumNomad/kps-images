@@ -44,6 +44,7 @@ KUBECONFIG_PATH="${TMPDIR}/config"
 : > "$ENV_VAULT_FILE"
 
 # Fetch each secret from Google Cloud Secret Manager, export it, and write to the env file
+log_message "Fetching and exporting Terrafrom Vault user credentidal from GCP Secret Manager"
 fetch_and_export_secret "tc-tekstack-kps-prod-tf-user-sm" "latest" "TERRAFORM_VAULT_USERNAME" true "$ENV_VAULT_FILE"
 fetch_and_export_secret "tc-tekstack-kps-prod-tf-password-sm" "latest" "TERRAFORM_VAULT_PASSWORD" true "$ENV_VAULT_FILE"
 
@@ -54,9 +55,11 @@ trap 'rm -rf "${TMPDIR}"' EXIT
 export KUBECONFIG="${KUBECONFIG_PATH}"
 
 # Fetch GKE cluster credentials and set up Kubernetes contexts
+log_message "Fetching and exporting GKE Kubernetes credentials."
 fetch_gke_cluster_credentials "$CLUSTER_NAME" "$LOCATION" "$PROJECT_ID"
 
 # Fetch and save the required Kubernetes secret
+log_message "Fetching and stroing Kubernetes Vault secret."
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
 # Append TLS cert details to the environment file in CSV format

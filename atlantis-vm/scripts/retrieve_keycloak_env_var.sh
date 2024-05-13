@@ -46,16 +46,21 @@ if [ -z "${ENV_VAULT_FILE:-}" ]; then
     exit 1
 fi
 
-# Read the CSV file
-while IFS=, read -r line; do
-  # Remove the trailing quote if present
+# Read the CSV file and process the variables
+while IFS= read -r line; do
+  # Remove trailing double quotes if present
   line=$(echo "$line" | sed 's/"$//')
+  
+  # Split by commas
+  IFS=','
 
-  # Replace the single quotes with double quotes
-  line=$(echo "$line" | sed "s/'/\"/g")
-
-  # Export each variable
-  eval "export $line"
+  # Iterate through the variables
+  for var in $line; do
+    # Remove single quotes around values
+    cleaned_var=$(echo "$var" | sed "s/'//g")
+    # Export the variable
+    eval "export $cleaned_var"
+  done
 done < ${ENV_VAULT_FILE}
 
 
@@ -87,7 +92,7 @@ curl_opts="--location --silent --fail --cacert ${VAULT_CACERT} --cert ${VAULT_CL
 . /kubert/utils/sh/secret_retrieval_support.sh
 
 # Login as Terraform user into Vault and retrieve vault token
-log "Retrieve Vault token"
+log_message "Retrieve Vault token"
 VAULT_TOKEN=$(curl \
     --fail \
     --silent \
@@ -100,7 +105,7 @@ VAULT_TOKEN=$(curl \
     | jq -r '.auth.client_token')
 
 # Get keycloak password from vault
-log "Read KV Keycloak Terraform client"
+log_message "Read KV Keycloak Terraform client"
 CLIENT=$(read_kv2_secret "${VAULT_TOKEN}" "${VAULT_ADDR}" "${KV_PATH}" \
     "${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" "${curl_opts}" | jq -r '[.data.data.client_id, .data.data.client_secret] | @tsv')
 
