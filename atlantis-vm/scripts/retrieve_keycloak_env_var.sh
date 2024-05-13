@@ -5,7 +5,7 @@
 # and appends these credentials to the environment file in CSV format.
 #
 # Usage:
-#   ./your_script_name.sh
+#   ./your_script_name.sh <environment> <bucket> <project> <region> <zone> <impersonate_service_account>
 #
 # Configuration:
 #   The script retrieves VAULT_ADDR, KEYCLOAK_CLIENT_TERRAFORM_PATH, and KV_PATH from Terraform outputs.
@@ -19,7 +19,7 @@
 #   - The secret_retrieval_support.sh utility script should be accessible.
 #
 # Example Invocation:
-#   ENV_VAULT_FILE=/path/to/env_file ./your_script_name.sh
+#   ENV_VAULT_FILE=/path/to/env_file ./your_script_name.sh <environment> <bucket> <project> <region> <zone> <impersonate_service_account>
 #
 # Copyright 2024 Translucent Computing Inc.
 
@@ -100,7 +100,7 @@ VAULT_TOKEN=$(curl --location --silent --fail --cacert ${VAULT_CACERT} --cert ${
 log_message "Read KV Keycloak Terraform client"
 # add KV_PATH to the secret path to work with tf policy
 CLIENT=$(read_kv2_secret "${VAULT_TOKEN}" "${VAULT_ADDR}" ${VAULT_CACERT} ${VAULT_CLIENT_CERT} ${VAULT_CLIENT_KEY} "${KV_PATH}" \
-    "${KV_PATH}/${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" | jq -r '[.data.data.client_id, .data.data.client_secret] | @tsv')
+    "${KV_PATH}/${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" | jq -r '[.client_id, .client_secret] | @tsv')
 
 # Read clientId and clientSecret
 clientId=$(echo "$CLIENT" | awk '{print $1}')
