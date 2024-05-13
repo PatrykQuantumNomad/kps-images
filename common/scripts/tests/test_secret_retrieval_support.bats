@@ -282,11 +282,14 @@ teardown() {
 
     vault_token="test-token"
     vault_addr="http://vault-server"
+    vault_cacert="cacert"
+    vault_client_cert="client_cert"
+    vault_client_key="client_key"
     kv_path="secret"
     secret_path="mysecret"
     version="-"
 
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version"
+    run read_kv2_secret "$vault_token" "$vault_addr" "$vault_cacert" "$vault_client_cert" "$vault_client_key" "$kv_path" "$secret_path" "$version"
     assert_success
     echo "$output" | jq -e '.key == "value"' > /dev/null
 }
@@ -310,11 +313,14 @@ teardown() {
 
     vault_token="test-token"
     vault_addr="http://vault-server"
+    vault_cacert="cacert"
+    vault_client_cert="client_cert"
+    vault_client_key="client_key"
     kv_path="secret"
     secret_path="mysecret"
     version="1"
 
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version"
+    run read_kv2_secret "$vault_token" "$vault_addr" "$vault_cacert" "$vault_client_cert" "$vault_client_key" "$kv_path" "$secret_path" "$version"
     assert_success
     echo "$output" | jq -e '.key == "value"' > /dev/null
 }
@@ -322,11 +328,14 @@ teardown() {
 @test "read_kv2_secret fails with invalid version" {
     vault_token="test-token"
     vault_addr="http://vault-server"
+    vault_cacert="cacert"
+    vault_client_cert="client_cert"
+    vault_client_key="client_key"
     kv_path="secret"
     secret_path="mysecret"
     version="invalid"
 
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version"
+    run read_kv2_secret "$vault_token" "$vault_addr" "$vault_cacert" "$vault_client_cert" "$vault_client_key" "$kv_path" "$secret_path" "$version"
     assert_failure
     echo "$output" | grep -q "Error: version must be a positive integer or -"
 }
@@ -344,11 +353,14 @@ teardown() {
 
     vault_token="test-token"
     vault_addr="http://vault-server"
+    vault_cacert="cacert"
+    vault_client_cert="client_cert"
+    vault_client_key="client_key"
     kv_path="secret"
     secret_path="mysecret"
     version="-"
 
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version"
+    run read_kv2_secret "$vault_token" "$vault_addr" "$vault_cacert" "$vault_client_cert" "$vault_client_key" "$kv_path" "$secret_path" "$version"
     assert_failure
 }
 
@@ -366,93 +378,16 @@ teardown() {
 
     vault_token="test-token"
     vault_addr="http://vault-server"
+    vault_cacert="cacert"
+    vault_client_cert="client_cert"
+    vault_client_key="client_key"
     kv_path="secret"
     secret_path="mysecret"
     version="-"
 
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version"
+    run read_kv2_secret "$vault_token" "$vault_addr" "$vault_cacert" "$vault_client_cert" "$vault_client_key" "$kv_path" "$secret_path" "$version"
     assert_failure
     grep -q "Curl request failed" "$LOG_FILE"
-}
-
-@test "read_kv2_secret handles additional curl options correctly" {
-    # Mocking validate_vault_config to always return success
-    validate_vault_config() {
-        return 0
-    }
-
-    # Mocking log_message to avoid actual logging
-    log_message() {
-        :
-    }
-
-    # Create a temporary file to capture curl arguments
-    temp_file="$(mktemp)"
-
-    # Mocking curl to capture options
-    curl() {
-        printf "%s " "$@" >> "$temp_file"
-        echo '{"data": {"data": {"key": "value"}}}'        
-        return 0
-    }
-
-    vault_token="test-token"
-    vault_addr="http://vault-server"
-    kv_path="secret"
-    secret_path="mysecret"
-    version="-"
-    curl_opts="-s -H 'Additional-Header: value'"
-
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version" $curl_opts    
-    assert_success
-    
-    captured_curl_args=$(<"$temp_file")
-    echo "$captured_curl_args"
-    # Clean up the temporary file
-    rm -f "$temp_file"
-
-    # Assert that curl_opts are part of the captured arguments
-    [[ "$captured_curl_args" == *"-s -H Additional-Header: value"* ]]    
-}
-
-@test "read_kv2_secret handles multiple additional curl options" {
-    # Mocking validate_vault_config to always return success
-    validate_vault_config() {
-        return 0
-    }
-
-    # Mocking log_message to avoid actual logging
-    log_message() {
-        :
-    }
-
-    # Create a temporary file to capture curl arguments
-    temp_file="$(mktemp)"
-
-    # Mocking curl to capture options
-    curl() {
-        printf "%s " "$@" >> "$temp_file"
-        echo '{"data": {"data": {"key": "value"}}}'
-        return 0
-    }
-
-    vault_token="test-token"
-    vault_addr="http://vault-server"
-    kv_path="secret"
-    secret_path="mysecret"
-    version="1"
-    curl_opts="--connect-timeout 10 -s"
-
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version" $curl_opts
-    assert_success
-
-    captured_curl_args=$(<"$temp_file")
-    echo "$captured_curl_args"
-    # Clean up the temporary file
-    rm -f "$temp_file"
-
-    # Assert that curl_opts are part of the captured arguments
-    [[ "$captured_curl_args" == *"--connect-timeout 10 -s"* ]]    
 }
 
 @test "read_kv2_secret constructs and executes curl command correctly" {
@@ -478,12 +413,14 @@ teardown() {
 
     vault_token="test-token"
     vault_addr="http://vault-server"
+    vault_cacert="cacert"
+    vault_client_cert="client_cert"
+    vault_client_key="client_key"
     kv_path="secret"
     secret_path="mysecret"
     version="1"
-    curl_opts="--silent --location"
 
-    run read_kv2_secret "$vault_token" "$vault_addr" "$kv_path" "$secret_path" "$version" $curl_opts
+    run read_kv2_secret "$vault_token" "$vault_addr" "$vault_cacert" "$vault_client_cert" "$vault_client_key" "$kv_path" "$secret_path" "$version"
     assert_success
 
     captured_curl_command=$(<"$temp_file")
@@ -492,6 +429,6 @@ teardown() {
     rm -f "$temp_file"
 
     # Assert that the full curl command is constructed correctly
-    expected_curl_command="--silent --location --header X-Vault-Token: $vault_token --request GET $vault_addr/v1/$kv_path/data/$secret_path?version=$version"
+    expected_curl_command="--header X-Vault-Token: $vault_token --request GET $vault_addr/v1/$kv_path/data/$secret_path?version=$version"
     [[ "$captured_curl_command" == *"$expected_curl_command"* ]]
 }

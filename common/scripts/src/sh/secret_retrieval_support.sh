@@ -207,17 +207,13 @@ validate_vault_config() {
 read_kv2_secret() {
     vault_token="$1"
     vault_addr="$2"
-    kv_path="$3"
-    secret_path="$4"
-    version="$5"
-    shift 5
-
-    # Collect additional curl options into a single variable
-    curl_opts=""
-    for opt in "$@"; do
-        curl_opts="$curl_opts $opt"
-    done
-
+    vault_cacert="$3"
+    vault_client_cert="$4"
+    vault_client_key="$5"
+    kv_path="$6"
+    secret_path="$7"
+    version="$8"
+    
     # Validate the version argument: it must be "-" or a positive integer.
     if ! echo "$version" | grep -Eq '^[0-9]+$|^-'; then
         log_message "Error: version must be a positive integer or -"
@@ -242,7 +238,7 @@ read_kv2_secret() {
 
     # Use curl to send an HTTP GET request to the Vault server to read the secret.
     # Pass along any specified curl options.
-    response=$(eval curl "$curl_opts" \
+    response=$(curl --location --silent --fail --cacert ${vault_cacert} --cert ${vault_client_cert} --key ${vault_client_key} \
         --header "X-Vault-Token: $vault_token" \
         --request GET \
         "$url")
