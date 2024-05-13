@@ -93,7 +93,7 @@ curl_opts="--location --silent --fail --cacert ${VAULT_CACERT} --cert ${VAULT_CL
 
 # Login as Terraform user into Vault and retrieve vault token
 log_message "Retrieve Vault token"
-VAULT_TOKEN=$(curl "$curl_opts" \
+VAULT_TOKEN=$(curl ${curl_opts} \
     --request POST \
     --data "{\"password\": \"${TERRAFORM_VAULT_PASSWORD}\"}" \
     "${VAULT_ADDR}/v1/auth/userpass/login/${TERRAFORM_VAULT_USERNAME}" \
