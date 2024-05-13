@@ -45,7 +45,19 @@ if [ -z "${ENV_VAULT_FILE:-}" ]; then
     echo "Error: ENV_VAULT_FILE is not set."
     exit 1
 fi
-. "$ENV_VAULT_FILE"
+
+# Read the CSV file
+while IFS=, read -r line; do
+  # Remove the trailing quote if present
+  line=$(echo "$line" | sed 's/"$//')
+
+  # Replace the single quotes with double quotes
+  line=$(echo "$line" | sed "s/'/\"/g")
+
+  # Export each variable
+  eval "export $line"
+done < ${ENV_VAULT_FILE}
+
 
 # Navigate to the tf_keycloak directory
 cd /kubert/scripts/tf_keycloak
