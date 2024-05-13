@@ -93,12 +93,7 @@ curl_opts="--location --silent --fail --cacert ${VAULT_CACERT} --cert ${VAULT_CL
 
 # Login as Terraform user into Vault and retrieve vault token
 log_message "Retrieve Vault token"
-VAULT_TOKEN=$(curl \
-    --fail \
-    --silent \
-    --cacert "${VAULT_CACERT}/ca.crt" \
-    --cert "${VAULT_CLIENT_CERT}/tls.crt" \
-    --key "${VAULT_CLIENT_KEY}/tls.key" \
+VAULT_TOKEN=$(curl "$curl_opts" \
     --request POST \
     --data "{\"password\": \"${TERRAFORM_VAULT_PASSWORD}\"}" \
     "${VAULT_ADDR}/v1/auth/userpass/login/${TERRAFORM_VAULT_USERNAME}" \
@@ -106,8 +101,9 @@ VAULT_TOKEN=$(curl \
 
 # Get keycloak password from vault
 log_message "Read KV Keycloak Terraform client"
+# add KV_PATH to the secret path to work with tf policy
 CLIENT=$(read_kv2_secret "${VAULT_TOKEN}" "${VAULT_ADDR}" "${KV_PATH}" \
-    "${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" "${curl_opts}" | jq -r '[.data.data.client_id, .data.data.client_secret] | @tsv')
+    "${KV_PATH}/${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" "${curl_opts}" | jq -r '[.data.data.client_id, .data.data.client_secret] | @tsv')
 
 # Read clientId and clientSecret
 clientId=$(echo "$CLIENT" | awk '{print $1}')
