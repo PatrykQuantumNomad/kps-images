@@ -48,7 +48,7 @@ fi
 . "$ENV_VAULT_FILE"
 
 # Navigate to the tf_keycloak directory
-cd tf_keycloak
+cd /kubert/scripts/tf_keycloak
 
 # Initialize Terraform and retrieve outputs
 terraform init
