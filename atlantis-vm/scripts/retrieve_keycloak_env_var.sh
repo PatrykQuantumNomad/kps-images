@@ -10,6 +10,7 @@
 # Configuration:
 #   The script retrieves VAULT_ADDR, KEYCLOAK_CLIENT_TERRAFORM_PATH, and KV_PATH from Terraform outputs.
 #   ENV_VAULT_FILE: Path to the environment variables file (set externally).
+#   LOG_FILE: Path to the log file (set externally).
 #
 # Dependencies:
 #   - jq: Command-line JSON processor.
@@ -19,7 +20,7 @@
 #   - The secret_retrieval_support.sh utility script should be accessible.
 #
 # Example Invocation:
-#   ENV_VAULT_FILE=/path/to/env_file ./your_script_name.sh <environment> <bucket> <project> <region> <zone> <impersonate_service_account>
+#   LOG_FILE=/path/to/log_file ENV_VAULT_FILE=/path/to/env_file ./your_script_name.sh <environment> <bucket> <project> <region> <zone> <impersonate_service_account>
 #
 # Copyright 2024 Translucent Computing Inc.
 
@@ -40,13 +41,13 @@ region=$4
 zone=$5
 impersonate_service_account=$6
 
-# Load environment variables
+# Ensure ENV_VAULT_FILE is set
 if [ -z "${ENV_VAULT_FILE:-}" ]; then
     echo "Error: ENV_VAULT_FILE is not set."
     exit 1
 fi
 
-# Read the CSV file and process the variables
+# Read the environment variables file and process the variables
 while IFS= read -r line; do
   # Remove trailing double quotes if present
   line=$(echo "$line" | sed 's/"$//')
@@ -63,6 +64,11 @@ while IFS= read -r line; do
   done
 done < ${ENV_VAULT_FILE}
 
+# Ensure LOG_FILE is set
+if [ -z "${LOG_FILE:-}" ]; then
+    echo "Error: LOG_FILE is not set."
+    exit 1
+fi
 
 # Navigate to the tf_keycloak directory
 cd /kubert/scripts/tf_keycloak
@@ -100,7 +106,7 @@ VAULT_TOKEN=$(curl --location --silent --fail --cacert ${VAULT_CACERT} --cert ${
 log_message "Read KV Keycloak Terraform client"
 # add KV_PATH to the secret path to work with tf policy
 CLIENT=$(read_kv2_secret "${VAULT_TOKEN}" "${VAULT_ADDR}" ${VAULT_CACERT} ${VAULT_CLIENT_CERT} ${VAULT_CLIENT_KEY} "${KV_PATH}" \
-    "${KV_PATH}/${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" | jq -r '[.client_id, .client_secret] | @tsv')
+    "${KEYCLOAK_CLIENT_TERRAFORM_PATH}" "-" | jq -r '[.client_id, .client_secret] | @tsv')
 
 # Read clientId and clientSecret
 clientId=$(echo "$CLIENT" | awk '{print $1}')
