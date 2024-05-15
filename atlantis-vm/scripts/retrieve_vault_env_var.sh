@@ -63,4 +63,4 @@ log_message "Fetching and stroing Kubernetes Vault secret."
 fetch_and_save_k8s_secret "$VAULT_TLS_SECRET_NAME" "$VAULT_TLS_NAMESPACE" "$VAULT_TLS_DIR"
 
 # Append TLS cert details to the environment file in CSV format
-echo ",VAULT_CACERT=${VAULT_TLS_DIR}/ca.crt,VAULT_CLIENT_CERT=${VAULT_TLS_DIR}/tls.crt,VAULT_CLIENT_KEY=${VAULT_TLS_DIR}/tls.key" >> "$ENV_VAULT_FILE"
+printf ",VAULT_CACERT=%s/ca.crt,VAULT_CLIENT_CERT=%s/tls.crt,VAULT_CLIENT_KEY=%s/tls.key" "$VAULT_TLS_DIR" "$VAULT_TLS_DIR" "$VAULT_TLS_DIR" >> "$ENV_VAULT_FILE"

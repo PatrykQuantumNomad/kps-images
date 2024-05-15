@@ -113,4 +113,5 @@ clientId=$(echo "$CLIENT" | awk '{print $1}')
 clientSecret=$(echo "$CLIENT" | awk '{print $2}')
 
 # Append client details to the environment file in CSV format
-echo ",KEYCLOAK_CLIENT_ID=${clientId},KEYCLOAK_CLIENT_SECRET=${clientSecret}" >> "$ENV_VAULT_FILE"
+printf ",KEYCLOAK_CLIENT_ID=%s,KEYCLOAK_CLIENT_SECRET=%s" "$clientId" "$clientSecret" >> "$ENV_VAULT_FILE"
+
