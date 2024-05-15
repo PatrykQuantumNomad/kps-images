@@ -48,21 +48,21 @@ if [ -z "${ENV_VAULT_FILE:-}" ]; then
 fi
 
 # Read the environment variables file and process the variables
-while IFS= read -r line; do
+while IFS= read -r line || [ -n "$line" ]; do
   # Remove trailing double quotes if present
   line=$(echo "$line" | sed 's/"$//')
-  
+
   # Split by commas
   IFS=','
-
-  # Iterate through the variables
-  for var in $line; do
+  set -- $line
+  for var in "$@"; do
     # Remove single quotes around values
     cleaned_var=$(echo "$var" | sed "s/'//g")
+
     # Export the variable
     eval "export $cleaned_var"
   done
-done < ${ENV_VAULT_FILE}
+done < "$ENV_VAULT_FILE"
 
 # Ensure LOG_FILE is set
 if [ -z "${LOG_FILE:-}" ]; then
