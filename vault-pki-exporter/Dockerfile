@@ -41,7 +41,5 @@ USER appuser
 # Expose port 9333 to allow external access to the application
 EXPOSE 9333
 
-# Use Tini as the entry point
-ENTRYPOINT ["/sbin/tini", "--"]
-# Run the built application when the container starts
-CMD ["./vault-pki-exporter"]
+# Use Tini as the entry point and the build application
+ENTRYPOINT ["/sbin/tini", "--", "./vault-pki-exporter"]
