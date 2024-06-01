@@ -18,8 +18,10 @@ RUN go build -o vault-pki-exporter cmd/main.go
 
 # Stage 2: Create the final image
 FROM alpine:3.19.1
-# Add a non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+# Add a non-root user with a specific UID and GID
+ARG UID=1500
+ARG GID=1500
+RUN addgroup -g ${GID} -S appgroup && adduser -u ${UID} -S appuser -G appgroup
 # Copy the built binary from the builder container to the final image
 COPY --from=builder /go/src/vault-pki-exporter/vault-pki-exporter /app/
 # Set the working directory inside the final container
