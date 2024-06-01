@@ -1,0 +1,9 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'    
+    args: [ 'build', '-t', '${_IMAGE}:${SHORT_SHA}', '.' ]
+    dir: "vault-pki-exporter/"
+images:
+  - "${_IMAGE}:${SHORT_SHA}"
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
