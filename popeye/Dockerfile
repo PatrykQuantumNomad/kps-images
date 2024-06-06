@@ -14,7 +14,7 @@ FROM derailed/popeye:v0.20.2
 LABEL maintainer="patryk@translucentcomputing.com"
 
 # Define environment variables for linkerd-await version and architecture
-ENV LINKERD_AWAIT_VERSION=v0.2.8
+ENV LINKERD_AWAIT_VERSION=v0.2.9
 ENV ARCH=amd64
 
 # Switch to root user to perform installation tasks
@@ -24,7 +24,7 @@ USER root
 # download linkerd-await, set permissions, clean up cache, 
 # and remove curl for security reasons
 RUN mkdir -p /kubert && \
-    apk add --update curl && \
+    apk add --update curl libc6-compat libgcc && \
     curl -sSLo /kubert/linkerd-await "https://github.com/linkerd/linkerd-await/releases/download/release%2F${LINKERD_AWAIT_VERSION}/linkerd-await-${LINKERD_AWAIT_VERSION}-${ARCH}" && \
     chmod 755 /kubert/linkerd-await && \
     chown -R 5000 /kubert && \
