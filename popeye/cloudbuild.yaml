@@ -1,6 +1,6 @@
 steps:
   - name: 'gcr.io/cloud-builders/docker'    
-    args: [ 'build', '-t', '${_IMAGE}:${SHORT_SHA}', '.' ]
+    args: [ 'build', '--platform', 'linux/amd64', '-t', '${_IMAGE}:${SHORT_SHA}', '.' ]
     dir: "popeye/"
 images:
   - "${_IMAGE}:${SHORT_SHA}"
