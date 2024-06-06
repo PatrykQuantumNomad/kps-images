@@ -33,3 +33,5 @@ RUN mkdir -p /kubert && \
 
 # Switch to a non-root user for better security
 USER 5000
+
+ENTRYPOINT [ "/kubert/linkerd-await", "--shutdown", "--", "/bin/popeye" ]
