@@ -34,12 +34,13 @@ steps:
       '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'   
     ]
     dir: "kube-command-runner/chart"
+    output: "manifests.yaml"
 
   - name: 'gcr.io/cloud-builders/gke-deploy'
     id: GKEDeploy
     args: [
       'apply',
-      '-f', '-',
+      '-f', 'manifests.yaml',
       '-c', '${_CLUSTER_NAME}',
       '-l', '${_CLUSTER_LOCATION}'
     ]
