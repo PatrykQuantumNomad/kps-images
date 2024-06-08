@@ -46,6 +46,7 @@ steps:
       '-c', '${_CLUSTER_NAME}',
       '-l', '${_CLUSTER_LOCATION}'
     ]
+    dir: "kube-command-runner/chart"
 
 # Specify the images that need to be built and pushed
 images:
