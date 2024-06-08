@@ -1,0 +1,9 @@
+.git/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+Dockerfile*
+dev-requirements.txt
+tests/
+chart/

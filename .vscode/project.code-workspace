@@ -1,0 +1,32 @@
+{
+    "folders": [
+      {
+        "name": "Atlantis",
+        "path": "../atlantis-vm/"
+      },
+      {
+        "name": "Ops Developer Tools",
+        "path": "../developer-tools/"
+      },
+      {
+        "name": "Kube Job",
+        "path": "../kube-job/"
+      },
+      {
+        "name": "Common Scripts",
+        "path": "../common/"
+      },
+      {
+        "name": "Popeye",
+        "path": "../popeye/"
+      },
+      {
+        "name": "Kube Command Runner",
+        "path": "../kube-command-runner/"
+      },
+      {
+        "name": "Vault PKI Exporter",
+        "path": "../vault-pki-exporter/"
+      }
+    ]
+  }

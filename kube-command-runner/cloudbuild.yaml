@@ -1,0 +1,48 @@
+steps:
+  # Step 1: Build the Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: Build
+    args: [
+      'build',
+      '--build-arg', 'KUBECTL_VERSION=v1.27.1',
+      '--build-arg', 'POPEYE_VERSION=v0.21.3',
+      '--build-arg', 'ARCH=amd64',
+      '--tag', '${_IMAGE}:${SHORT_SHA}',
+      '.'
+    ]
+
+  # Step 2: Push the Docker image to Google Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: Push
+    args: [
+      'push',
+      '${_IMAGE}:${SHORT_SHA}'
+    ]
+
+  # Step 3: Deploy the Docker image to the GKE cluster using helm and gke-deploy
+  - name: 'gcr.io/cloud-builders/helm'
+    id: HelmTemplate
+    args: [
+      'template', 'chart', 
+      '--set', 'image.repository=${_IMAGE}t', 
+      '--set', 'image.tag=${SHORT_SHA}',
+      '--set', 'ingress.className=$_INGRESS_CLASS_NAME',
+      '--set', 'ingress.url=$_INGRESS_URL',
+      '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'      
+    ]
+
+  - name: 'gcr.io/cloud-builders/gke-deploy'
+    id: GKEDeploy
+    args: [
+      'apply',
+      '-f', '-',
+      '-c', '${_CLUSTER_NAME}',
+      '-l', '${_CLUSTER_LOCATION}'
+    ]
+
+# Specify the images that need to be built and pushed
+images:
+  - "${_IMAGE}:${SHORT_SHA}"
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
