@@ -27,6 +27,7 @@ steps:
     args:
       - '-c'
       - |
+        ls -l;
         helm template . \
           --name-template command-runner \
           --namespace ${_NAMESPACE} \
@@ -35,7 +36,7 @@ steps:
           --set ingress.className=${_INGRESS_CLASS_NAME} \
           --set ingress.url=${_INGRESS_URL} \
           --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
-    dir: "kube-command-runner/charts"
+    dir: "kube-command-runner/chart"
 
   - name: 'gcr.io/cloud-builders/gke-deploy'
     id: GKEDeploy
