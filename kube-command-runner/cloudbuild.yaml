@@ -20,22 +20,23 @@ steps:
       '${_IMAGE}:${SHORT_SHA}'
     ]
 
-  # Step 3: Deploy the Docker image to the GKE cluster using helm and gke-deploy
+  # Step 3: Generate Kubernetes manifests using Helm and save to a file
   - name: 'alpine/helm'
     id: HelmTemplate
-    args: [
-      'template', '.', 
-      '--name-template', 'command-runner',
-      '--namespace', '${_NAMESPACE}',
-      '--set', 'image.repository=${_IMAGE}', 
-      '--set', 'image.tag=${SHORT_SHA}',
-      '--set', 'ingress.className=$_INGRESS_CLASS_NAME',
-      '--set', 'ingress.url=$_INGRESS_URL',
-      '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'   
-    ]
-    dir: "kube-command-runner/chart"
-    output: "manifests.yaml"
-
+    args:
+      - 'sh'
+      - '-c'
+      - |
+        helm template . \
+          --name-template command-runner \
+          --namespace ${_NAMESPACE} \
+          --set image.repository=${_IMAGE} \
+          --set image.tag=${SHORT_SHA} \
+          --set ingress.className=${_INGRESS_CLASS_NAME} \
+          --set ingress.url=${_INGRESS_URL} \
+          --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
+    dir: "kube-command-runner/charts"
+    
   - name: 'gcr.io/cloud-builders/gke-deploy'
     id: GKEDeploy
     args: [
