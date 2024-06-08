@@ -38,23 +38,23 @@ steps:
           --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
     dir: "kube-command-runner/chart"
 
-  - name: 'gcr.io/cloud-builders/gke-deploy'
-    id: GKEDeploy
-    args: [
-      'apply',
-      '-f', 'manifests.yaml',
-      '-c', '${_CLUSTER_NAME}',
-      '-l', '${_CLUSTER_LOCATION}'      
-    ]
-    env:
-      - 'CLOUDSDK_COMPUTE_REGION=${_CLUSTER_LOCATION}'
-      - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
-    dir: "kube-command-runner/chart"
+  # Step 4: Connect to cluster apply the manifests
+  - name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
 
+        # Get credentials for the GKE cluster
+        gcloud container clusters get-credentials ${_CLUSTER_NAME} --region ${_CLUSTER_LOCATION} --project tcinc-dev --internal-ip
+
+        # Apply Kubernetes manifest
+        kubectl apply -f kube-command-runner/chart/manifests.yaml
+    
 # Specify the images that need to be built and pushed
 images:
   - "${_IMAGE}:${SHORT_SHA}"
 options:
   logging: CLOUD_LOGGING_ONLY
-  pool:
-    name: ${__WORKER_POOL}
+  #pool:
+  #  name: ${__WORKER_POOL}
