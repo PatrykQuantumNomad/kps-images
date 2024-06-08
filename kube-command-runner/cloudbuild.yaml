@@ -21,15 +21,17 @@ steps:
     ]
 
   # Step 3: Deploy the Docker image to the GKE cluster using helm and gke-deploy
-  - name: 'gcr.io/cloud-builders/helm'
+  - name: 'alpine/helm'
     id: HelmTemplate
     args: [
-      'template', 'chart', 
-      '--set', 'image.repository=${_IMAGE}t', 
+      'template', '/chart', 
+      '--name-template', 'command-runner',
+      '--namespace', '${_NAMESPACE}',
+      '--set', 'image.repository=${_IMAGE}', 
       '--set', 'image.tag=${SHORT_SHA}',
       '--set', 'ingress.className=$_INGRESS_CLASS_NAME',
       '--set', 'ingress.url=$_INGRESS_URL',
-      '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'      
+      '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'   
     ]
     dir: "kube-command-runner/"
 
