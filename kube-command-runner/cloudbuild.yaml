@@ -40,6 +40,7 @@ steps:
 
   # Step 4: Connect to cluster apply the manifests
   - name: gcr.io/cloud-builders/gcloud
+    id: KubectlApply
     entrypoint: bash
     args:
       - '-c'
@@ -56,5 +57,5 @@ images:
   - "${_IMAGE}:${SHORT_SHA}"
 options:
   logging: CLOUD_LOGGING_ONLY
-  #pool:
-  #  name: ${__WORKER_POOL}
+  pool:
+    name: ${__WORKER_POOL}
