@@ -10,6 +10,7 @@ steps:
       '--tag', '${_IMAGE}:${SHORT_SHA}',
       '.'
     ]
+    dir: "kube-command-runner/"
 
   # Step 2: Push the Docker image to Google Container Registry
   - name: 'gcr.io/cloud-builders/docker'
@@ -30,6 +31,7 @@ steps:
       '--set', 'ingress.url=$_INGRESS_URL',
       '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'      
     ]
+    dir: "kube-command-runner/"
 
   - name: 'gcr.io/cloud-builders/gke-deploy'
     id: GKEDeploy
