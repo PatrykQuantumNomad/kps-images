@@ -24,7 +24,7 @@ steps:
   - name: 'alpine/helm'
     id: HelmTemplate
     args: [
-      'template', '/chart', 
+      'template', '.', 
       '--name-template', 'command-runner',
       '--namespace', '${_NAMESPACE}',
       '--set', 'image.repository=${_IMAGE}', 
@@ -33,7 +33,7 @@ steps:
       '--set', 'ingress.url=$_INGRESS_URL',
       '--set', 'ingress.clusterIssuer=$_CLUSTER_ISSUER'   
     ]
-    dir: "kube-command-runner/"
+    dir: "kube-command-runner/chart"
 
   - name: 'gcr.io/cloud-builders/gke-deploy'
     id: GKEDeploy
