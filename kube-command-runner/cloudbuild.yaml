@@ -23,6 +23,7 @@ steps:
   # Step 3: Generate Kubernetes manifests using Helm and save to a file
   - name: 'alpine/helm'
     id: HelmTemplate
+    entrypoint: 'sh'
     args:
       - 'sh'
       - '-c'
@@ -36,7 +37,7 @@ steps:
           --set ingress.url=${_INGRESS_URL} \
           --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
     dir: "kube-command-runner/charts"
-    
+
   - name: 'gcr.io/cloud-builders/gke-deploy'
     id: GKEDeploy
     args: [
