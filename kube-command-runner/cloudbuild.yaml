@@ -23,9 +23,8 @@ steps:
   # Step 3: Generate Kubernetes manifests using Helm and save to a file
   - name: 'alpine/helm'
     id: HelmTemplate
-    entrypoint: 'sh'
+    entrypoint: '/bin/bash'
     args:
-      - 'sh'
       - '-c'
       - |
         helm template . \
