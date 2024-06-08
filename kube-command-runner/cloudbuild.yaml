@@ -56,5 +56,6 @@ images:
   - "${_IMAGE}:${SHORT_SHA}"
 options:
   logging: CLOUD_LOGGING_ONLY
-  workerPool: "${__WORKER_POOL}"
-
+  pool:
+    name: >-
+      "${__WORKER_POOL}"
