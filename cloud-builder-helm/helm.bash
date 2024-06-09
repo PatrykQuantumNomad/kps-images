@@ -22,23 +22,19 @@ EOF
 
     [[ -z "$cluster" ]] && var_usage
     [ ! "$zone" -o "$region" ] && var_usage
-    [[ -z "$project" ]] && var_usage
 
-    # Set the project in gcloud config
-    gcloud config set project "$project"
-
-    get_credentials_command="gcloud container clusters get-credentials --project=\"$project\""
+    get_credentials_command="gcloud container clusters get-credentials --project ${project}"
 
     if [ "$internal_ip" = true ]; then
         get_credentials_command="$get_credentials_command --internal-ip"
     fi
 
     if [ -n "$region" ]; then
-      echo "Running: $get_credentials_command --region=\"$region\" \"$cluster\""
-      $get_credentials_command --region="$region" "$cluster"
+      echo "Running: $get_credentials_command --region ${region} ${cluster}"
+      $get_credentials_command --region ${region} ${cluster}
     else
-      echo "Running: $get_credentials_command --zone=\"$zone\" \"$cluster\""
-      $get_credentials_command --zone="$zone" "$cluster"
+      echo "Running: $get_credentials_command --zone ${zone} ${cluster}"
+      $get_credentials_command --zone ${zone} ${cluster}
     fi
 fi
 
