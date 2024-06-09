@@ -35,7 +35,8 @@ steps:
     env:
       - 'CLOUDSDK_COMPUTE_ZONE=${_CLUSTER_LOCATION}'
       - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
-      - 'USE_INTERNAL_IP=true'    
+      - 'USE_INTERNAL_IP=true'
+      - "GCLOUD_PROJECT=${PROJECT_ID}"
     dir: "kube-command-runner/chart"
     
 images:
