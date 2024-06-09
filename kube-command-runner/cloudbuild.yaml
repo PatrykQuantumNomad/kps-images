@@ -1,55 +1,62 @@
 steps:
-  # Step 1: Build the Docker image
-  - name: 'gcr.io/cloud-builders/docker'
-    id: Build
-    args: [
-      'build',
-      '--build-arg', 'KUBECTL_VERSION=v1.27.1',
-      '--build-arg', 'POPEYE_VERSION=v0.21.3',
-      '--build-arg', 'ARCH=amd64',
-      '--tag', '${_IMAGE}:${SHORT_SHA}',
-      '.'
-    ]
-    dir: "kube-command-runner/"
+- name: "gcr.io/cloud-builders/kubectl"
+  args: ['get', 'nodes']
+  env:
+  - 'CLOUDSDK_COMPUTE_REGION=${_CLUSTER_LOCATION}'
+  - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
 
-  # Step 2: Push the Docker image to Google Container Registry
-  - name: 'gcr.io/cloud-builders/docker'
-    id: Push
-    args: [
-      'push',
-      '${_IMAGE}:${SHORT_SHA}'
-    ]
+# steps:
+#   # Step 1: Build the Docker image
+#   - name: 'gcr.io/cloud-builders/docker'
+#     id: Build
+#     args: [
+#       'build',
+#       '--build-arg', 'KUBECTL_VERSION=v1.27.1',
+#       '--build-arg', 'POPEYE_VERSION=v0.21.3',
+#       '--build-arg', 'ARCH=amd64',
+#       '--tag', '${_IMAGE}:${SHORT_SHA}',
+#       '.'
+#     ]
+#     dir: "kube-command-runner/"
 
-  # Step 3: Generate Kubernetes manifests using Helm and save to a file
-  - name: 'alpine/helm'
-    id: HelmTemplate
-    entrypoint: '/bin/bash'
-    args:
-      - '-c'
-      - |
-        ls -l;
-        helm template . \
-          --name-template command-runner \
-          --namespace ${_NAMESPACE} \
-          --set image.repository=${_IMAGE} \
-          --set image.tag=${SHORT_SHA} \
-          --set ingress.className=${_INGRESS_CLASS_NAME} \
-          --set ingress.url=${_INGRESS_URL} \
-          --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
-    dir: "kube-command-runner/chart"
+#   # Step 2: Push the Docker image to Google Container Registry
+#   - name: 'gcr.io/cloud-builders/docker'
+#     id: Push
+#     args: [
+#       'push',
+#       '${_IMAGE}:${SHORT_SHA}'
+#     ]
 
-  - name: 'gcr.io/cloud-builders/gke-deploy'
-    id: GKEDeploy
-    args: [
-      'apply',
-      '-f', 'manifests.yaml',
-      '-c', '${_CLUSTER_NAME}',
-      '-l', '${_CLUSTER_LOCATION}'      
-    ]
-    env:
-      - 'CLOUDSDK_COMPUTE_REGION=${_CLUSTER_LOCATION}'
-      - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
-    dir: "kube-command-runner/chart"
+#   # Step 3: Generate Kubernetes manifests using Helm and save to a file
+#   - name: 'alpine/helm'
+#     id: HelmTemplate
+#     entrypoint: '/bin/bash'
+#     args:
+#       - '-c'
+#       - |
+#         ls -l;
+#         helm template . \
+#           --name-template command-runner \
+#           --namespace ${_NAMESPACE} \
+#           --set image.repository=${_IMAGE} \
+#           --set image.tag=${SHORT_SHA} \
+#           --set ingress.className=${_INGRESS_CLASS_NAME} \
+#           --set ingress.url=${_INGRESS_URL} \
+#           --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
+#     dir: "kube-command-runner/chart"
+
+#   - name: 'gcr.io/cloud-builders/gke-deploy'
+#     id: GKEDeploy
+#     args: [
+#       'apply',
+#       '-f', 'manifests.yaml',
+#       '-c', '${_CLUSTER_NAME}',
+#       '-l', '${_CLUSTER_LOCATION}'      
+#     ]
+#     env:
+#       - 'CLOUDSDK_COMPUTE_REGION=${_CLUSTER_LOCATION}'
+#       - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
+#     dir: "kube-command-runner/chart"
 
 
   # # Step 4: Connect to cluster apply the manifests
