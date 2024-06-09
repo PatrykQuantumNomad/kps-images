@@ -1,16 +1,9 @@
 steps:
-  - name: gcr.io/cloud-builders/gcloud
-    id: KubectlApply
-    entrypoint: bash
-    args:
-      - '-c'
-      - |
-
-        # Get credentials for the GKE cluster
-        gcloud container clusters get-credentials ${_CLUSTER_NAME} --region ${_CLUSTER_LOCATION} --project tcinc-dev --internal-ip
-
-        # Apply Kubernetes manifest
-        kubectl get nodes
+- name: "gcr.io/cloud-builders/kubectl"
+  args: ['get', 'nodes']
+  env:
+  - 'CLOUDSDK_COMPUTE_ZONE=${_CLUSTER_LOCATION}'
+  - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
 
 # steps:
 #   # Step 1: Build the Docker image
