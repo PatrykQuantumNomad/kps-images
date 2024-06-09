@@ -1,0 +1,22 @@
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', 
+    '--tag=${_IMAGE}:${SHORT_SHA}',
+    '--tag=${_IMAGE}:${_HELM_VERSION}', 
+    '--tag=${_IMAGE}:latest', 
+    '--build-arg', 'HELM_VERSION=v${_HELM_VERSION}', '.']
+# Sanity Check: make sure basic functionality works
+- name: '${_IMAGE}:latest'
+  args: ['version', '--client']
+  env:
+    - SKIP_CLUSTER_CONFIG=true
+images:
+  - "${_IMAGE}:${SHORT_SHA}"
+  - "${_IMAGE}:${_HELM_VERSION}"
+  - "${_IMAGE}:latest"
+substitutions:
+  _HELM_VERSION: 3.13.3
+options:
+  logging: CLOUD_LOGGING_ONLY
+  pool:
+    name: projects/tcinc-dev/locations/northamerica-northeast2/workerPools/kubert-pool
