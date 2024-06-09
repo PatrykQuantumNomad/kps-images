@@ -20,39 +20,24 @@ steps:
       '${_IMAGE}:${SHORT_SHA}'
     ]
 
-  # Step 3: Generate Kubernetes manifests using Helm and save to a file
-  - name: 'alpine/helm'
-    id: HelmTemplate
-    entrypoint: '/bin/bash'
-    args:
-      - '-c'
-      - |
-        ls -l;
-        helm template . \
-          --name-template command-runner \
-          --namespace ${_NAMESPACE} \
-          --set image.repository=${_IMAGE} \
-          --set image.tag=${SHORT_SHA} \
-          --set ingress.className=${_INGRESS_CLASS_NAME} \
-          --set ingress.url=${_INGRESS_URL} \
-          --set ingress.clusterIssuer=${_CLUSTER_ISSUER} > manifests.yaml
+  # Step 3: Install helm chart into GKE
+  - name: '${_HELM_BUILDER_IMAGE}'
+    id: Helm
+    args: ['upgrade', '--install', '.', 
+      '--name', 'command-runner', 
+      '--namespace', '${_NAMESPACE}', 
+      '--set', 'image.repository=${_IMAGE}',
+      '--set', 'image.tag=${SHORT_SHA}',
+      '--set', 'ingress.className=${_INGRESS_CLASS_NAME}',
+      '--set', 'ingress.url=${_INGRESS_URL}',
+      '--set', 'ingress.clusterIssuer=${_CLUSTER_ISSUER}'
+    ]
+    env:
+      - 'CLOUDSDK_COMPUTE_ZONE=${_CLUSTER_LOCATION}'
+      - 'CLOUDSDK_CONTAINER_CLUSTER=${_CLUSTER_NAME}'
+      - 'USE_INTERNAL_IP=true'    
     dir: "kube-command-runner/chart"
-
-  # Step 4: Connect to cluster apply the manifests
-  - name: gcr.io/cloud-builders/gcloud
-    id: KubectlApply
-    entrypoint: bash
-    args:
-      - '-c'
-      - |
-
-        # Get credentials for the GKE cluster
-        gcloud container clusters get-credentials ${_CLUSTER_NAME} --region ${_CLUSTER_LOCATION} --project tcinc-dev --internal-ip
-
-        # Apply Kubernetes manifest
-        kubectl apply -f kube-command-runner/chart/manifests.yaml
     
-# Specify the images that need to be built and pushed
 images:
   - "${_IMAGE}:${SHORT_SHA}"
 options:
