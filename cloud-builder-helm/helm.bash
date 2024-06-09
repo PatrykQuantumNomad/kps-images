@@ -22,6 +22,10 @@ EOF
 
     [[ -z "$cluster" ]] && var_usage
     [ ! "$zone" -o "$region" ] && var_usage
+    [[ -z "$project" ]] && var_usage
+
+    # Set the project in gcloud config
+    gcloud config set project "$project"
 
     get_credentials_command="gcloud container clusters get-credentials --project=\"$project\""
 
