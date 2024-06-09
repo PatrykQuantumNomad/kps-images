@@ -3,7 +3,7 @@
 # Copyright: Translucent Computing Inc. 2024
 
 # Define the Python version to use at build time. Default is set to 3.9-slim
-ARG PYTHON_VERSION=3.9-slim
+ARG PYTHON_VERSION=3.9.19-slim-bookworm
 
 # Use the Python version as defined in PYTHON_VERSION
 FROM python:${PYTHON_VERSION} AS builder
