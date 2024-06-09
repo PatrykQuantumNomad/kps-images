@@ -5,6 +5,7 @@ steps:
     '--tag=${_IMAGE}:${_HELM_VERSION}', 
     '--tag=${_IMAGE}:latest', 
     '--build-arg', 'HELM_VERSION=v${_HELM_VERSION}', '.']
+  dir: "cloud-builder-helm"
 # Sanity Check: make sure basic functionality works
 - name: '${_IMAGE}:latest'
   args: ['version', '--client']
