@@ -63,6 +63,19 @@ if [[ -n $HELM_REPO_NAME && -n $HELM_REPO_URL ]]; then
   helm repo add $HELM_REPO_NAME $HELM_REPO_URL
 fi
 
+# Set up SSH tunnel if environment variables are provided
+if [[ -n "$BASTION_HOST_INSTANCE_NAME" && -n "$BASTION_HOST_ZONE" ]]; then
+    echo "Starting SSH tunnel to bastion host"
+    gcloud compute ssh "$BASTION_HOST_INSTANCE_NAME" \
+        --zone "$BASTION_HOST_ZONE" \
+        -- -N -L 127.0.0.1:8888:localhost:8888 &
+
+    # Wait a few seconds to ensure the tunnel is established
+    sleep 10
+
+    export HTTPS_PROXY="http://127.0.0.1:8888"
+fi
+
 echo "Running: helm repo update"
 helm repo list && helm repo update || true
 
