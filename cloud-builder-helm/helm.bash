@@ -44,16 +44,16 @@ if [[ -n "$BASTION_HOST_INSTANCE_NAME" && -n "$BASTION_HOST_ZONE" ]]; then
     gcloud compute ssh "$BASTION_HOST_INSTANCE_NAME" \
         --tunnel-through-iap \
         --zone "$BASTION_HOST_ZONE" \
-        -- -NL 8888:localhost:8888 &
+        -- -NL 8888:127.0.0.1:8888 &
 
     # Wait a few seconds to ensure the tunnel is established
     sleep 10
 
-    export HTTPS_PROXY="localhost:8888"
+    export HTTPS_PROXY="http://127.0.0.1:8888"
 
     if [ "$DEBUG" = true ]; then
       echo "Checking SSH tunnel status"
-      pgrep -fl localhost:8888
+      pgrep -fl 127.0.0.1:8888
 
       echo "Testing kubectl config"
       kubectl config view
