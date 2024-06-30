@@ -67,6 +67,7 @@ fi
 if [[ -n "$BASTION_HOST_INSTANCE_NAME" && -n "$BASTION_HOST_ZONE" ]]; then
     echo "Starting SSH tunnel to bastion host"
     gcloud compute ssh "$BASTION_HOST_INSTANCE_NAME" \
+        --tunnel-through-iap \
         --zone "$BASTION_HOST_ZONE" \
         -- -N -L 127.0.0.1:8888:localhost:8888 &
 
