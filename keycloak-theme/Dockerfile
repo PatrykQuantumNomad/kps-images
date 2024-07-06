@@ -1,5 +1,5 @@
 # Use a specific tag for Alpine Linux
-FROM alpine:3.19
+FROM alpine:3.20.1
 
 # Set user and group based on the security context from values.yaml
 RUN addgroup -g 1001 kubertgroup && adduser -u 1001 -G kubertgroup -s /bin/sh -D kubertuser
