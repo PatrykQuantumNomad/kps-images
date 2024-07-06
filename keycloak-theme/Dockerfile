@@ -26,6 +26,3 @@ USER kubertuser:kubertgroup
 
 # Use tini as the entrypoint
 ENTRYPOINT ["/sbin/tini", "--"]
-
-# Default command (can be overridden by the CMD directive in Docker)
-CMD ["sh"]
