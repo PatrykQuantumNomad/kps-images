@@ -1,11 +1,11 @@
 :root {
-    --emrchiver-primary: #00DBC4;
-    --emrchiver-secondary: #102A4D;
-    --emrchiver-off-white: #F8F9FA;
-    --emrchiver-warning-red: #FF5630;
-    --emrchiver-background-red: #F2E3E1;
-    --emrchiver-background-warn: #F4E5C4;
-    --emrchiver-border-radius: 25px;
+    --kubert-primary: #00DBC4;
+    --kubert-secondary: #102A4D;
+    --kubert-off-white: #F8F9FA;
+    --kubert-warning-red: #FF5630;
+    --kubert-background-red: #F2E3E1;
+    --kubert-background-warn: #F4E5C4;
+    --kubert-border-radius: 25px;
     --sm-spacing: 8px;
     --md-spacing: calc(var(--sm-spacing) * 2);
     --lg-spacing: calc(var(--sm-spacing) * 3);
@@ -16,7 +16,7 @@ html,
 body,
 button,
 input {
-    font-family: 'Encode Sans', sans-serif !important;
+    font-family: 'Raleway', sans-serif !important;
 }
 
 html,
@@ -42,7 +42,7 @@ body {
 /*************************/
 
 .login-pf body {
-    background: var(--emrchiver-off-white);
+    background: var(--kubert-off-white);
     background-size: cover;
     position: relative;
 }
@@ -53,15 +53,18 @@ body {
     flex-flow: row nowrap;
 }
 
+
 .ipc-image-container {
     flex: 1.55;
     width: 100%;
-    background: white url("../img/ipc-image-min.png") no-repeat center center;
+    /*background: white url("../img/ipc-image-min.png") no-repeat center center;*/
+	background: white url("../img/login-page-image.png") no-repeat center center;
     background-size: contain;
 }
 
+
 .ipc-mocked-data-banner {
-    background-color: var(--emrchiver-background-warn);
+    background-color: var(--kubert-background-warn);
     position: fixed;
     top: 0;
     left: 0;
@@ -82,39 +85,6 @@ body {
     position: relative;
 }
 
-.ipc-login-area {
-    min-height: 100vh;
-    display: flex;
-    flex-flow: row nowrap;
-}
-
-.ipc-image-container {
-    flex: 1.55;
-    width: 100%;
-    background: white url("../img/login-page-image.png") no-repeat center center;
-    background-size: auto;
-}
-
-.ipc-mocked-data-banner {
-    background-color: var(--emrchiver-background-warn);
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4vh;
-    min-height: 27px;
-    z-index: 1;
-    text-align: center;
-    display: flex;
-    flex-flow: row nowrap;
-    justify-content: center;
-    align-items: center;
-}
-
-.ipc-mocked-data-banner__label {
-    margin: auto;
-    padding: 0;
-}
 
 .ipc-button-secondary {
     height: 46px;
@@ -123,8 +93,8 @@ body {
     align-items: center;
     justify-content: center;
     background: transparent;
-    border: 1px solid var(--emrchiver-primary);
-    border-radius: var(--emrchiver-border-radius);
+    border: 1px solid var(--kubert-primary);
+    border-radius: var(--kubert-border-radius);
     cursor: pointer;
     transition: background-color .2s;
 }
@@ -137,7 +107,7 @@ body {
 
 .ipc-button-secondary:focus,
 .ipc-button-secondary:active {
-    background-color: var(--emrchiver-primary);
+    background-color: var(--kubert-primary);
 }
 
 .back-btn {
@@ -147,8 +117,8 @@ body {
 .alert-error {
     padding: var(--sm-spacing) var(--md-spacing);
     margin-bottom: var(--md-spacing);
-    background-color: var(--emrchiver-background-red);
-    color: var(--emrchiver-warning-red);
+    background-color: var(--kubert-background-red);
+    color: var(--kubert-warning-red);
     border-radius: 8px;
 }
 
@@ -221,9 +191,9 @@ input[type=tel]:not(.browser-default):focus:not([readonly]),
 input[type=number]:not(.browser-default):focus:not([readonly]),
 input[type=search]:not(.browser-default):focus:not([readonly]),
 textarea.materialize-textarea:focus:not([readonly]) {
-    border-bottom: 1px solid var(--emrchiver-secondary);
-    -webkit-box-shadow: 0 1px 0 0 var(--emrchiver-secondary);
-    box-shadow: 0 1px 0 0 var(--emrchiver-secondary);
+    border-bottom: 1px solid var(--kubert-secondary);
+    -webkit-box-shadow: 0 1px 0 0 var(--kubert-secondary);
+    box-shadow: 0 1px 0 0 var(--kubert-secondary);
 }
 
 .login-pf .container {
@@ -246,7 +216,7 @@ div.kc-logo-text span {
 }
 
 #kc-header-logo {
-    background-image: url("../img/tekstack-health-logo.svg");
+    background-image: url("../img/kubert-logo.svg");
     background-repeat: no-repeat;
     margin: 0 auto;
     background-size: contain;
@@ -407,7 +377,7 @@ ul#kc-totp-supported-apps {
 }
 
 #kc-login {
-    background-color: var(--emrchiver-secondary);
+    background-color: var(--kubert-secondary);
 }
 
 .btn-social-link {
@@ -645,7 +615,7 @@ a.zocial {
 }
 
 .card-pf {
-    background: var(--emrchiver-off-white);
+    background: var(--kubert-off-white);
     padding: 2vw;
     max-width: 50vw;
     border-top: 0;
@@ -783,7 +753,7 @@ a.zocial {
     margin-right: auto;
 }
 
-.login-pf-page .btn-seco--emrchiver-secondary {
+.login-pf-page .btn-seco--kubert-secondary {
     margin-top: 0;
     width: 100%
 }
