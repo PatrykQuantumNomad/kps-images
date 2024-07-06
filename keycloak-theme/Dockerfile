@@ -24,9 +24,6 @@ RUN chmod -R 755 /kubert_theme
 # Set the user to the one created based on the security context
 USER kubertuser:kubertgroup
 
-# Ensure the filesystem permissions are set correctly
-RUN chmod 755 /kubert_theme
-
 # Use tini as the entrypoint
 ENTRYPOINT ["/sbin/tini", "--"]
 
