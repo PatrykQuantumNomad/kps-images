@@ -53,14 +53,17 @@ body {
     flex-flow: row nowrap;
 }
 
-
 .ipc-image-container {
     flex: 1.55;
     width: 100%;
-    /*background: white url("../img/ipc-image-min.png") no-repeat center center;*/
-	background: white url("../img/login-page-image.png") no-repeat center center;
-    background-size: contain;
+    background: white url("../img/login-page-image.png") no-repeat center center;
+    background-size: 70%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+ 
 }
+
 
 
 .ipc-mocked-data-banner {

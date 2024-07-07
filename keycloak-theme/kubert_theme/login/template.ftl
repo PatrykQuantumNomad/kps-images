@@ -6,15 +6,12 @@
         <meta charset="utf-8">
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
         <meta name="robots" content="noindex, nofollow">
-        <!-- Compiled and minified CSS -->
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@200;400;600&display=swap"
-            rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@200;400;600&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-        <!-- Compiled and minified JavaScript -->
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+        
+       
         <#if properties.meta?has_content>
             <#list properties.meta?split(' ') as meta>
                 <meta name="${meta?split('==')[0]}" content="${meta?split('==')[1]}"/>
@@ -24,16 +21,21 @@
             ${msg("loginTitle",(realm.displayName!''))}
         </title>
         <link rel="icon" href="${url.resourcesPath}/img/favicon.ico"/>
+        
         <#if properties.stylesCommon?has_content>
+            <!--  load properties.stylesCommon -->
             <#list properties.stylesCommon?split(' ') as style>
                 <link href="${url.resourcesCommonPath}/${style}" rel="stylesheet"/>
             </#list>
         </#if>
+
         <#if properties.styles?has_content>
+             <!--  load properties.styles -->
             <#list properties.styles?split(' ') as style>
                 <link href="${url.resourcesPath}/${style}" rel="stylesheet"/>
             </#list>
         </#if>
+        
         <#if properties.scripts?has_content>
             <#list properties.scripts?split(' ') as script>
                 <script src="${url.resourcesPath}/${script}" type="text/javascript"></script>
@@ -184,16 +186,10 @@
                                 </div>
                     </div>
                 </div>
+            
             </div>
             <div class="${properties.ipcImageContainer!}"></div>
         </div>
-        <script type="text/javascript" src="js/materialize.min.js"></script>
         </body>
-
     </html>
-    <script type="text/javascript">
-    document.querySelector("button.back-btn").addEventListener("click", function() {
-        window.location.assign(document.referrer);
-    });
-    </script>
 </#macro>
