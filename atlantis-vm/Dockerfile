@@ -3,7 +3,7 @@
 # Copyright 2023 Translucent Computing Inc.
 
 # Atlantis version
-ARG ATLANTIS_VERSION=v0.27.3-debian
+ARG ATLANTIS_VERSION=v0.28.3-debian
 
 # Use the build argument to specify the version of the Atlantis image
 FROM ghcr.io/runatlantis/atlantis:${ATLANTIS_VERSION}
@@ -19,7 +19,7 @@ ARG HELM_VERSION=3.14.4
 # Terrafrom Tools version
 ARG TERRAGRUNT_VERSION=0.57.0
 ARG TERRASCAN_VERSION=1.19.1
-ARG INFRACOST_VERSION=0.10.36
+ARG INFRACOST_VERSION=0.10.38
 
 USER root
 
