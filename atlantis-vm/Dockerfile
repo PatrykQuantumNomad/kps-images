@@ -26,13 +26,13 @@ USER root
 # Install required packages
 RUN apt-get update -qqy && apt-get -qqy upgrade && apt-get install -qqy \
     lsb-release=12.0-1 \
-    bash=5.2.15-2+b2 \
+    bash=5.2.15-2+b7 \
     bash-completion=1:2.11-6 \
     jq=1.6-2.1 \
     python3-full \
     python3-pip \
     pipx \
-    nano=7.2-1 \
+    nano=7.2-1+deb12u1 \
     wget \
     bc && \
     apt-get clean && \
