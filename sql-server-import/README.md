@@ -9,6 +9,7 @@ The Cloud Build job performs the following steps:
 1. Creates a temporary Google Cloud Storage bucket with a specified prefix.
 2. Copies the SQL file to the temporary bucket.
 3. Grants the necessary permissions to the SQL instance's service account.
-4. Imports the SQL file into the specified Cloud SQL instance.
-5. Executes a DDL script to configure database objects and permissions.
-6. Deletes the temporary bucket.
+4. Drop the DB before import.
+5. Imports the SQL file into the specified Cloud SQL instance.
+6. Executes a DDL script to configure database objects and permissions.
+7. Deletes the temporary bucket.
