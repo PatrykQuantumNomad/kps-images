@@ -13,7 +13,7 @@ steps:
           "${_IMPORT_DATABASE_NAME}" \
           "${_IMPORT_USERNAME}" \          
           "$${DATABASE_PASS}"
-
+    secretEnv: ['DATABASE_PASS']
     dir: 'sql-server-import/'
 
 options:
