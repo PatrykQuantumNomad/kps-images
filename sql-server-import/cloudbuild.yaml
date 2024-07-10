@@ -3,15 +3,12 @@ steps:
     entrypoint: 'bash'
     args:
       - '-c'
-      - |
-        # Set variables
-        DDL_SCRIPT="add_role.sql"
-        
+      - |        
         # Make the script executable
         chmod +x ./import_data.sh
 
         # Run the import_data.sh script with the required arguments
-        ./import_data.sh ${_IMPORT_DATABASE_INSTANCE_NAME} ${_IMPORT_BUCKET_NAME_PREFIX} ${_IMPORT_DATABASE_NAME} ${_IMPORT_USERNAME} $DDL_SCRIPT $DATABASE_PASS
+        ./import_data.sh ${_IMPORT_DATABASE_INSTANCE_NAME} ${_IMPORT_BUCKET_NAME_PREFIX} ${_IMPORT_DATABASE_NAME} ${_IMPORT_USERNAME} "add_role.sql" $DATABASE_PASS
     dir: 'sql-server-import/'
 
 options:
