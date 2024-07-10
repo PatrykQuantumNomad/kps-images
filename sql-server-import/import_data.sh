@@ -61,9 +61,9 @@ fi
 log "Granting permissions to $SERVICE_ACCOUNT on gs://$BUCKET_NAME"
 gsutil iam ch serviceAccount:$SERVICE_ACCOUNT:objectAdmin gs://$BUCKET_NAME || { log "Failed to grant permissions"; exit 1; }
 
-# Drop or truncate the database before import
+#  Drop or truncate the database before import
 log "Dropping or truncating the database $DATABASE_NAME"
-gcloud sql connect $INSTANCE_NAME --user=root --quiet --password="$DATABASE_PASS" --command="sqlcmd -Q 'DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];'" || { log "Failed to drop or create database"; exit 1; }
+sqlcmd -S tcp:$INSTANCE_NAME -U root -P "$DATABASE_PASS" -Q "DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];" || { log "Failed to drop or create database"; exit 1; }
 
 # Import SQL file to Cloud SQL instance
 log "Importing $SQL_FILE to $INSTANCE_NAME"
@@ -76,7 +76,7 @@ sed -i "s/{{USERNAME}}/$USERNAME/g" "$DDL_SCRIPT"
 
 # Execute the DDL script
 log "Executing the DDL script"
-gcloud sql connect $INSTANCE_NAME --user=root --quiet --password="$DATABASE_PASS" --command="sqlcmd -d $DATABASE_NAME -i $DDL_SCRIPT" || { log "Failed to execute DDL script"; exit 1; }
+sqlcmd -S tcp:$INSTANCE_NAME -U root -P "$DATABASE_PASS" -d $DATABASE_NAME -i "$DDL_SCRIPT" || { log "Failed to execute DDL script"; exit 1; }
 
 # Clean up temporary bucket
 log "Deleting temporary bucket $BUCKET_NAME"
