@@ -14,13 +14,6 @@ set -o nounset
 set -o pipefail
 set -x
 
-# Install sqlcmd
-curl https://packages.microsoft.com/config/ubuntu/20.04/prod.list | tee /etc/apt/sources.list.d/mssql-release.list
-apt-get update
-ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 unixodbc-dev
-echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc
-source ~/.bashrc
-
 # Function to log messages
 log() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $1"
@@ -42,8 +35,16 @@ DATABASE_PASS="$5"
 
 SQL_FILE="nwnd.sql"
 DDL_SCRIPT="add_role.sql"
-
 BUCKET_NAME="${BUCKET_PREFIX}-$(date +%s)"
+
+# Install sqlcmd and tools
+log "Installing sqlcmd and tools"
+curl https://packages.microsoft.com/keys/microsoft.asc | tee /etc/apt/trusted.gpg.d/microsoft.asc
+curl https://packages.microsoft.com/config/ubuntu/20.04/prod.list | tee /etc/apt/sources.list.d/mssql-release.list
+apt-get update
+ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 unixodbc-dev
+echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc
+source ~/.bashrc
 
 # Create temporary bucket if it doesn't exist
 log "Creating temporary bucket $BUCKET_NAME"
