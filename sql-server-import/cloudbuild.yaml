@@ -14,8 +14,8 @@ steps:
           "${_IMPORT_DATABASE_INSTANCE_REGION}" \
           "tc-tekstack-kps-temp-data-import" \
           "${_IMPORT_DATABASE_NAME}" \
-          "${_IMPORT_USERNAME}" \          
-          "$${DATABASE_PASS}"
+          "${_IMPORT_USERNAME}"
+        
     secretEnv: ['DATABASE_PASS']
     dir: 'sql-server-import/'
 

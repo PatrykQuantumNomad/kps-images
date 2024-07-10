@@ -20,9 +20,9 @@ log() {
 }
 
 # Ensure arguments are provided
-if [ "$#" -ne 7 ]; then
+if [ "$#" -ne 6 ]; then
     log "Error: Missing arguments"
-    echo "Usage: $0 <INSTANCE_NAME> <INSTANCE_PROJECT> <INSTANCE_REGION> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME> <DATABASE_PASS>"
+    echo "Usage: $0 <INSTANCE_NAME> <INSTANCE_PROJECT> <INSTANCE_REGION> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME>"
     exit 1
 fi
 
@@ -33,7 +33,7 @@ INSTANCE_REGION="$3"
 BUCKET_PREFIX="$4"
 DATABASE_NAME="$5"
 USERNAME="$6"
-DATABASE_PASS="$7"
+DATABASE_PASS="$DATABASE_PASS"
 
 SQL_FILE="nwnd.sql"
 DDL_SCRIPT="add_role.sql"
