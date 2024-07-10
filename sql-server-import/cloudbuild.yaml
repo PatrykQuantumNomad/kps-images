@@ -11,10 +11,9 @@ steps:
         ./import_data.sh "${_IMPORT_DATABASE_INSTANCE_NAME}" \
           "tc-tekstack-kps-temp-data-import" \
           "${_IMPORT_DATABASE_NAME}" \
-          "${_IMPORT_USERNAME}" \
-          "add_role.sql" \
-          "${DATABASE_PASS}"
-          
+          "${_IMPORT_USERNAME}" \          
+          "$${DATABASE_PASS}"
+
     dir: 'sql-server-import/'
 
 options:

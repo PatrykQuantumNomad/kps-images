@@ -18,9 +18,9 @@ log() {
 }
 
 # Ensure arguments are provided
-if [ "$#" -ne 6 ]; then
+if [ "$#" -ne 5 ]; then
     log "Error: Missing arguments"
-    echo "Usage: $0 <INSTANCE_NAME> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME> <DDL_SCRIPT> <DATABASE_PASS>"
+    echo "Usage: $0 <INSTANCE_NAME> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME> <DATABASE_PASS>"
     exit 1
 fi
 
@@ -29,10 +29,11 @@ INSTANCE_NAME="$1"
 BUCKET_NAME="$2"
 BUCKET_PREFIX="$3"
 USERNAME="$4"
-DDL_SCRIPT="$5"
-DATABASE_PASS="$6"
+DATABASE_PASS="$5"
 
 SQL_FILE="nwnd.sql"
+DDL_SCRIPT="add_role.sql"
+
 BUCKET_NAME="${BUCKET_PREFIX}-$(date +%s)"
 
 # Get the service account associated with the SQL instance
