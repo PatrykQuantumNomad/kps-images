@@ -12,8 +12,9 @@
 set -o errexit
 set -o nounset
 set -o pipefail
+set -x
 
- # Install sqlcmd
+# Install sqlcmd
 curl https://packages.microsoft.com/config/ubuntu/20.04/prod.list | sudo tee /etc/apt/sources.list.d/mssql-release.list
 sudo apt-get update
 sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 unixodbc-dev
