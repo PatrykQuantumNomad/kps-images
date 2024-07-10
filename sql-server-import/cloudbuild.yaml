@@ -8,15 +8,19 @@ steps:
         chmod +x ./import_data.sh
 
         # Run the import_data.sh script with the required arguments
-        ./import_data.sh ${_IMPORT_DATABASE_INSTANCE_NAME} ${_IMPORT_BUCKET_NAME_PREFIX} ${_IMPORT_DATABASE_NAME} ${_IMPORT_USERNAME} "add_role.sql" $DATABASE_PASS
+        ./import_data.sh "${_IMPORT_DATABASE_INSTANCE_NAME}" \
+          "tc-tekstack-kps-temp-data-import" \
+          "${_IMPORT_DATABASE_NAME}" \
+          "${_IMPORT_USERNAME}" \
+          "add_role.sql" \
+          "${DATABASE_PASS}"
+          
     dir: 'sql-server-import/'
 
 options:
   logging: CLOUD_LOGGING_ONLY
   pool:
       name: projects/tcinc-dev/locations/northamerica-northeast2/workerPools/kubert-pool
-substitutions:
-  _IMPORT_BUCKET_NAME_PREFIX: "tc-tekstack-kps-temp-data-import"
 availableSecrets:
   secretManager:
     - versionName: projects/$PROJECT_ID/secrets/${_DATABASE_PASSWORD_KEY}/versions/latest
