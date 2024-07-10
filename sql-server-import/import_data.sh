@@ -78,7 +78,7 @@ INSTANCE_IP=$(gcloud sql instances describe "$INSTANCE_NAME" --format="value(ipA
 
 #  Drop or truncate the database before import
 log "Dropping or truncating the database $DATABASE_NAME"
-sqlcmd -S tcp:$INSTANCE_IP -U root -P "$DATABASE_PASS" -Q "DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];" -C || { log "Failed to drop or create database"; exit 1; }
+sqlcmd -S tcp:$INSTANCE_IP -U sqlserver -P "$DATABASE_PASS" -Q "DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];" -C || { log "Failed to drop or create database"; exit 1; }
 
 # Import SQL file to Cloud SQL instance
 log "Importing $SQL_FILE to $INSTANCE_NAME"
@@ -91,7 +91,7 @@ sed -i "s/{{USERNAME}}/$USERNAME/g" "$DDL_SCRIPT"
 
 # Execute the DDL script
 log "Executing the DDL script"
-sqlcmd -S tcp:$INSTANCE_IP -U root -P "$DATABASE_PASS" -d $DATABASE_NAME -i "$DDL_SCRIPT" -C || { log "Failed to execute DDL script"; exit 1; }
+sqlcmd -S tcp:$INSTANCE_IP -U sqlserver -P "$DATABASE_PASS" -d $DATABASE_NAME -i "$DDL_SCRIPT" -C || { log "Failed to execute DDL script"; exit 1; }
 
 # Clean up temporary bucket
 log "Deleting temporary bucket $BUCKET_NAME"
