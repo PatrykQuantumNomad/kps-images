@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+
+# -----------------------------------------------------------------------------
+# Description: Script to copy an SQL file to Google Cloud Storage and then import 
+#              it into a Google Cloud SQL instance.
+# Author:      Patryk Golabek
+# Copyright:   2024 Translucent Computing Inc.
+# -----------------------------------------------------------------------------
+
+# Bash safeties: exit on error, no unset variables, pipelines can't hide errors
+set -o errexit
+set -o nounset
+set -o pipefail
+
+# Function to log messages
+log() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1"
+}
+
+# Ensure arguments are provided
+if [ "$#" -ne 6 ]; then
+    log "Error: Missing arguments"
+    echo "Usage: $0 <INSTANCE_NAME> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME> <DDL_SCRIPT> <DATABASE_PASS>"
+    exit 1
+fi
+
+# Variables
+INSTANCE_NAME="$1"
+BUCKET_NAME="$2"
+BUCKET_PREFIX="$3"
+USERNAME="$4"
+DDL_SCRIPT="$5"
+DATABASE_PASS="$6"
+
+SQL_FILE="nwnd.sql"
+BUCKET_NAME="${BUCKET_PREFIX}-$(date +%s)"
+
+# Get the service account associated with the SQL instance
+log "Fetching service account for $INSTANCE_NAME"
+SERVICE_ACCOUNT=$(gcloud sql instances describe $INSTANCE_NAME --format="value(serviceAccountEmailAddress)") || { log "Failed to fetch service account"; exit 1; }
+
+# Copy SQL file to GCS
+log "Copying \"$SQL_FILE\" to gs://$BUCKET_NAME/sql/$SQL_FILE"
+gcloud storage cp "$SQL_FILE" gs://$BUCKET_NAME/sql/$SQL_FILE || { log "Failed to copy SQL file to GCS"; exit 1; }
+
+# Grant the service account permissions on the bucket
+log "Granting permissions to $SERVICE_ACCOUNT on gs://$BUCKET_NAME"
+gsutil iam ch serviceAccount:$SERVICE_ACCOUNT:objectAdmin gs://$BUCKET_NAME || { log "Failed to grant permissions"; exit 1; }
+
+# Import SQL file to Cloud SQL instance
+log "Importing $SQL_FILE to $INSTANCE_NAME"
+gcloud sql import sql $INSTANCE_NAME gs://$BUCKET_NAME/sql/$SQL_FILE --database=$DATABASE_NAME || { log "Failed to import SQL file to Cloud SQL"; exit 1; }
+
+# Replace placeholders in the DDL script
+log "Replacing placeholders in the DDL script"
+sed -i "s/{{DATABASE_NAME}}/$DATABASE_NAME/g" "$DDL_SCRIPT"
+sed -i "s/{{USERNAME}}/$USERNAME/g" "$DDL_SCRIPT"
+
+# Execute the DDL script
+log "Executing the DDL script"
+gcloud sql connect $INSTANCE_NAME --user=root --quiet --password="$DATABASE_PASS" --command="sqlcmd -d $DATABASE_NAME -i $DDL_SCRIPT" || { log "Failed to execute DDL script"; exit 1; }
+
+# Clean up temporary bucket
+log "Deleting temporary bucket $BUCKET_NAME"
+gsutil rm -r gs://$BUCKET_NAME || { log "Failed to delete temporary bucket"; exit 1; }
+
+log "Script completed successfully!"
