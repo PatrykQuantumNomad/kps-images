@@ -2,7 +2,8 @@
 
 # -----------------------------------------------------------------------------
 # Description: Script to copy an SQL file to Google Cloud Storage and then import 
-#              it into a Google Cloud SQL instance.
+#              it into a Google Cloud SQL instance. Also executes a DDL script 
+#              after the import and cleans up the temporary bucket.
 # Author:      Patryk Golabek
 # Copyright:   2024 Translucent Computing Inc.
 # -----------------------------------------------------------------------------
@@ -36,17 +37,33 @@ DDL_SCRIPT="add_role.sql"
 
 BUCKET_NAME="${BUCKET_PREFIX}-$(date +%s)"
 
+# Create temporary bucket if it doesn't exist
+log "Creating temporary bucket $BUCKET_NAME"
+if gsutil ls -b gs://$BUCKET_NAME &>/dev/null; then
+    log "Bucket $BUCKET_NAME already exists"
+else
+    gsutil mb gs://$BUCKET_NAME || { log "Failed to create temporary bucket"; exit 1; }
+fi
+
 # Get the service account associated with the SQL instance
 log "Fetching service account for $INSTANCE_NAME"
 SERVICE_ACCOUNT=$(gcloud sql instances describe $INSTANCE_NAME --format="value(serviceAccountEmailAddress)") || { log "Failed to fetch service account"; exit 1; }
 
 # Copy SQL file to GCS
 log "Copying \"$SQL_FILE\" to gs://$BUCKET_NAME/sql/$SQL_FILE"
-gcloud storage cp "$SQL_FILE" gs://$BUCKET_NAME/sql/$SQL_FILE || { log "Failed to copy SQL file to GCS"; exit 1; }
+if gsutil ls gs://$BUCKET_NAME/sql/$SQL_FILE &>/dev/null; then
+    log "File $SQL_FILE already exists in the bucket"
+else
+    gsutil cp "$SQL_FILE" gs://$BUCKET_NAME/sql/$SQL_FILE || { log "Failed to copy SQL file to GCS"; exit 1; }
+fi
 
 # Grant the service account permissions on the bucket
 log "Granting permissions to $SERVICE_ACCOUNT on gs://$BUCKET_NAME"
 gsutil iam ch serviceAccount:$SERVICE_ACCOUNT:objectAdmin gs://$BUCKET_NAME || { log "Failed to grant permissions"; exit 1; }
+
+# Drop or truncate the database before import
+log "Dropping or truncating the database $DATABASE_NAME"
+gcloud sql connect $INSTANCE_NAME --user=root --quiet --password="$DATABASE_PASS" --command="sqlcmd -Q 'DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];'" || { log "Failed to drop or create database"; exit 1; }
 
 # Import SQL file to Cloud SQL instance
 log "Importing $SQL_FILE to $INSTANCE_NAME"
