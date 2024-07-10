@@ -8,7 +8,10 @@ steps:
         chmod +x ./import_data.sh
 
         # Run the import_data.sh script with the required arguments
-        ./import_data.sh "${_IMPORT_DATABASE_INSTANCE_NAME}" \
+        ./import_data.sh \
+          "${_IMPORT_DATABASE_INSTANCE_NAME}" \
+          "${_IMPORT_DATABASE_INSTANCE_PROJECT}" \
+          "${_IMPORT_DATABASE_INSTANCE_REGION}" \
           "tc-tekstack-kps-temp-data-import" \
           "${_IMPORT_DATABASE_NAME}" \
           "${_IMPORT_USERNAME}" \          

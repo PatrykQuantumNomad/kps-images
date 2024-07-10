@@ -20,22 +20,25 @@ log() {
 }
 
 # Ensure arguments are provided
-if [ "$#" -ne 5 ]; then
+if [ "$#" -ne 7 ]; then
     log "Error: Missing arguments"
-    echo "Usage: $0 <INSTANCE_NAME> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME> <DATABASE_PASS>"
+    echo "Usage: $0 <INSTANCE_NAME> <INSTANCE_PROJECT> <INSTANCE_REGION> <BUCKET_PREFIX> <DATABASE_NAME> <USERNAME> <DATABASE_PASS>"
     exit 1
 fi
 
 # Variables
 INSTANCE_NAME="$1"
-BUCKET_PREFIX="$2"
-DATABASE_NAME="$3"
-USERNAME="$4"
-DATABASE_PASS="$5"
+INSTANCE_PROJECT="$2"
+INSTANCE_REGION="$3"
+BUCKET_PREFIX="$4"
+DATABASE_NAME="$5"
+USERNAME="$6"
+DATABASE_PASS="$7"
 
 SQL_FILE="nwnd.sql"
 DDL_SCRIPT="add_role.sql"
 BUCKET_NAME="${BUCKET_PREFIX}-$(date +%s)"
+INSTANCE="${INSTANCE_PROJECT}:${INSTANCE_REGION}:${INSTANCE_NAME}"
 
 # Install sqlcmd and tools
 log "Installing sqlcmd and tools"
@@ -72,7 +75,7 @@ gsutil iam ch serviceAccount:$SERVICE_ACCOUNT:objectAdmin gs://$BUCKET_NAME || {
 
 #  Drop or truncate the database before import
 log "Dropping or truncating the database $DATABASE_NAME"
-sqlcmd -S tcp:$INSTANCE_NAME -U root -P "$DATABASE_PASS" -Q "DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];" || { log "Failed to drop or create database"; exit 1; }
+sqlcmd -S tcp:$INSTANCE -U root -P "$DATABASE_PASS" -Q "DROP DATABASE IF EXISTS [$DATABASE_NAME]; CREATE DATABASE [$DATABASE_NAME];" || { log "Failed to drop or create database"; exit 1; }
 
 # Import SQL file to Cloud SQL instance
 log "Importing $SQL_FILE to $INSTANCE_NAME"
@@ -85,7 +88,7 @@ sed -i "s/{{USERNAME}}/$USERNAME/g" "$DDL_SCRIPT"
 
 # Execute the DDL script
 log "Executing the DDL script"
-sqlcmd -S tcp:$INSTANCE_NAME -U root -P "$DATABASE_PASS" -d $DATABASE_NAME -i "$DDL_SCRIPT" || { log "Failed to execute DDL script"; exit 1; }
+sqlcmd -S tcp:$INSTANCE -U root -P "$DATABASE_PASS" -d $DATABASE_NAME -i "$DDL_SCRIPT" || { log "Failed to execute DDL script"; exit 1; }
 
 # Clean up temporary bucket
 log "Deleting temporary bucket $BUCKET_NAME"
