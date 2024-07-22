@@ -59,7 +59,7 @@ function retrieve_ssh_key() {
 
 # Function to set up SSH tunnel
 function setup_ssh_tunnel() {
-    if [[ -n "${BASTION_HOST_INSTANCE_NAME}" && -n "${BASTION_HOST_ZONE}" ]]; then
+    if [[ -n "${BASTION_HOST_INSTANCE_NAME:-}" && -n "${BASTION_HOST_ZONE:-}" ]]; then
         retrieve_ssh_key
 
         echo "Starting SSH tunnel to bastion host"
