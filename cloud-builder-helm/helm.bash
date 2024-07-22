@@ -53,6 +53,7 @@ function get_cluster_credentials() {
 # Function to retrieve SSH key from Secret Manager
 function retrieve_ssh_key() {
     echo "Retrieving SSH key from Secret Manager"
+    mkdir -p /root/.ssh
     gcloud secrets versions access latest --secret="${SSH_KEY_SECRET_NAME}" > /root/.ssh/cloud_build_key
     chmod 600 /root/.ssh/cloud_build_key
 }
