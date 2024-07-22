@@ -56,6 +56,9 @@ function retrieve_ssh_key() {
     mkdir -p /root/.ssh
     gcloud secrets versions access latest --secret="${SSH_KEY_SECRET_NAME}" > /root/.ssh/cloud_build_key
     chmod 600 /root/.ssh/cloud_build_key
+
+    # Generate public key  
+    ssh-keygen -y -f /root/.ssh/cloud_build_key > /root/.ssh/cloud_build_key.pub    
 }
 
 # Function to set up SSH tunnel
@@ -68,7 +71,7 @@ function setup_ssh_tunnel() {
             --tunnel-through-iap \
             --zone "${BASTION_HOST_ZONE}" \
             --ssh-key-file /root/.ssh/cloud_build_key \
-            -- -NL 127.0.0.1:8888:127.0.0.1:8888 &
+            -- -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -NL 127.0.0.1:8888:127.0.0.1:8888 &
 
         # Wait a few seconds to ensure the tunnel is established
         sleep 10
